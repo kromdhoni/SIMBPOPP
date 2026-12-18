@@ -19,7 +19,8 @@ Firestore sync) **tanpa mengubah perilaku sama sekali**.
 2. `App.tsx` tetap **pemilik tunggal state dan mutasi** (useState, CRUD, derivasi,
    effects) — target ± 600–700 baris.
 3. Nol perubahan perilaku: UI identik, alur identik, bentuk data identik, key
-   localStorage identik.
+   localStorage identik — termasuk **posisi sort tabel yang bertahan lintas
+   navigasi halaman** (lihat keputusan struktur #1).
 4. Tiap langkah tervalidasi (`tsc -b`, `vitest run`, `vite build`) dan di-commit
    terpisah (git tersedia sejak `a1ae303`), sehingga regresi mudah dilacak/di-rollback.
 5. Perbarui batasan teknis di `PRODUCT.md` yang menyebut "satu file `src/App.tsx`
@@ -47,7 +48,11 @@ Firestore sync) **tanpa mengubah perilaku sama sekali**.
 - Key localStorage harus tetap: `simbopp-ypm-data-v1`, `simbopp-ypm-settings-v1`,
   `simbopp-ypm-seen-stages-v1`.
 - Gerbang verifikasi per langkah: `npx tsc -b --pretty false` exit 0,
-  `npx vitest run` 18/18 hijau, `npm run build` sukses.
+  `npx vitest run` 18/18 hijau, `npm run build` sukses (warning chunk-size yang ada
+  sejak sebelumnya dianggap non-blocking, sesuai ledger Task 3).
+- Catatan lingkungan mesin ini: `npx`/`npm`/`git` dijalankan lewat `cmd /c` atau PATH
+  disegarkan dulu di tiap sesi shell PowerShell (execution policy memblokir `.ps1`);
+  git baru tersedia sejak 2026-12-18.
 
 ## Approaches
 
@@ -87,10 +92,15 @@ src/
 
 Keputusan struktur (call dari penulis design, builder boleh menyesuaikan detail):
 
-1. **Hook sort pindah ke komponen halaman.** `rkasSort`, `bkuSort`, `disbSort`,
-   `invSort`, `unrepSort`, `auditSort` dipanggil di dalam komponen halaman masing-masing.
-   Semantik sort identik; hanya waktu komputasi berubah (hanya halaman aktif). Hook
-   tetap dipanggil unconditional di komponen page.
+1. **Hook sort tetap di App.** `rkasSort`, `bkuSort`, `disbSort`, `invSort`,
+   `unrepSort`, `auditSort` tetap dipanggil di `App()`; hasil `{ sorted, th }`
+   diteruskan sebagai props ke komponen halaman. Alasan: hari ini posisi sort
+   bertahan lintas navigasi (hook hidup di App); memindahkannya ke komponen halaman
+   yang unmount saat pindah menu akan me-reset sort — itu regresi perilaku, dan
+   smoke test standar tidak menangkapnya. Keputusan ini dikonfirmasi user 2026-12-18
+   setelah builder check. Catatan: sort internal `TxTable` (halaman Transaksi &
+   Dashboard) memang sudah reset saat navigasi sejak awal — biarkan apa adanya;
+   bukan regresi yang ditambahkan refactor ini.
 2. **`content()` switch diganti pemetaan page → komponen.** App merender
    `<RkasPage ...props />` sesuai `page`; props = nilai turunan + callback yang sudah
    ada di App. Bentuk props final adalah keputusan builder, selamanya eksplisit dan
@@ -125,7 +135,9 @@ Keputusan struktur (call dari penulis design, builder boleh menyesuaikan detail)
   `npm run build` (sukses). Commit message menyebut langkah ke-N.
 - Regresi di langkah mana pun: `git revert` commit terakhir, perbaiki, ulang.
 - Smoke test final mengikuti pola Task 3 ledger: 10 halaman + login, 0 console error,
-  edit transaksi (modal → nominal → save), export PDF, filter tanggal.
+  edit transaksi (modal → nominal → save), export PDF, filter tanggal, **serta uji
+  ketahanan sort: urutkan BKU kolom Saldo → pindah ke Dashboard → kembali ke BKU →
+  posisi sort masih bertahan**.
 
 ## Yang diserahkan ke builder
 
