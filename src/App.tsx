@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   LayoutDashboard, Wallet, BookOpen, Receipt, Package, FolderOpen, FileBarChart, History,
   Settings, LogOut, Plus, Search, Download, Trash2, ArrowDownToLine, ArrowUpFromLine, Menu,
@@ -17,6 +17,8 @@ import { nav, bottomNav } from './components/nav'
 import { Field, Empty, PeriodFilter, SearchBox, useSortable, DocPicker, RampMeter } from './components/ui'
 import { LoginScreen } from './components/LoginScreen'
 import { TxTable } from './components/TxTable'
+import { DashboardPage } from './pages/DashboardPage'
+import { RkasPage } from './pages/RkasPage'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -29,9 +31,6 @@ const blank: AppData = {
   documents: [],
   audit: [],
 }
-
-// Grafik dimuat terpisah agar halaman lain tidak ikut menanggung bobot recharts.
-const CashFlowChart = lazy(() => import('./components/CashFlowChart'))
 
 function App() {
   const auth = useAuth()
@@ -519,14 +518,6 @@ function App() {
     ].filter(Boolean),
   }
 
-  const statCard = (label: string, value: string, Icon: any, sub: string, spine?: boolean) => (
-    <div className={spine ? 'stat spine' : 'stat'}>
-      <div className="stat-top"><span>{label}</span><i><Icon size={15} /></i></div>
-      <strong>{value}</strong>
-      <small>{sub}</small>
-    </div>
-  )
-
   const addLabel = editKind === 'budget' ? 'Edit item RKAS'
     : editKind === 'transaction' ? 'Edit transaksi'
     : editKind === 'disbursement' ? 'Edit pencairan'
@@ -556,140 +547,25 @@ function App() {
   const content = () => {
     switch (page) {
       case 'Dashboard': return (
-        <>
-          <div className="stats">
-            {statCard('Anggaran RKAS', idr(planned), BookOpen, 'Rencana tahun ' + year)}
-            {statCard('Dana Diterima', idr(received), ArrowDownToLine, 'Transaksi penerimaan posted')}
-            {statCard('Pengeluaran', idr(spent), ArrowUpFromLine, 'Transaksi pengeluaran posted')}
-            {statCard('Saldo Berjalan', idr(current), Wallet, 'Saldo awal + arus kas', true)}
-          </div>
-
-          <div className="daily-strip" role="group" aria-label={'Ringkasan kas hari ini, ' + t0}>
-            <div className="daily-card in">
-              <i><ArrowDownToLine size={15} /></i>
-              <div><small>Pemasukan · {t0}</small><b>{idr(inToday)}</b></div>
-            </div>
-            <div className="daily-card out">
-              <i><ArrowUpFromLine size={15} /></i>
-              <div><small>Pengeluaran · {t0}</small><b>{idr(outToday)}</b></div>
-            </div>
-            <div className="daily-card net">
-              <i><Wallet size={15} /></i>
-              <div><small>Bersih · {todayTx.length} transaksi</small><b>{idr(inToday - outToday)}</b></div>
-            </div>
-          </div>
-
-          <div className="grid-two">
-            <section className="panel animate-in">
-              <span className="caption">Bagian 02 — Arus kas</span>
-              <div className="panel-head">
-                <div><h3>Arus Kas Bulanan</h3><p>Penerimaan dan pengeluaran tahun {year}</p></div>
-              </div>
-              <Suspense fallback={<div className="chart chart-loading"><span>Memuat grafik…</span></div>}>
-                <CashFlowChart data={chart} />
-              </Suspense>
-              <div className="chart-legend">
-                <span><i style={{ background: '#3E6B57' }} />Penerimaan</span>
-                <span><i style={{ background: '#8A5A16' }} />Pengeluaran</span>
-              </div>
-            </section>
-
-            <section className="panel animate-in">
-              <span className="caption">Bagian 03 — Realisasi</span>
-              <h3>Ringkasan Realisasi</h3>
-              <p>Penggunaan terhadap rencana RKAS</p>
-              <RampMeter pct={planned ? spent / planned * 100 : 0} />
-              <div style={{ marginTop: 14 }}>
-                <div className="mini-row"><span>Total item RKAS</span><b>{budgetsThisYear.length}</b></div>
-                <div className="mini-row"><span>Transaksi posted</span><b>{posted.length}</b></div>
-                <div className="mini-row"><span>Belum dilaporkan</span><b>{unrealisasi.length}</b></div>
-                <div className="mini-row"><span>Dokumen tersimpan</span><b>{data.documents.length}</b></div>
-                <div className="mini-row"><span>Barang inventaris</span><b>{data.inventory.length}</b></div>
-              </div>
-            </section>
-          </div>
-
-          <section className="panel animate-in">
-            <div className="panel-head">
-              <div><h3>Transaksi Terbaru</h3><p>Aktivitas keuangan tahun berjalan</p></div>
-              <button className="btn ghost" onClick={() => setPage('Transaksi')}>Lihat semua</button>
-            </div>
-            <TxTable rows={tx.slice(0, 5)} onEdit={id => startEdit('transaction', id)}
-              onDelete={id => removeItem('transaction', id)} onToggleReported={markTxReported}
-              canEdit={canEdit} documents={data.documents} />
-          </section>
-
-          <div className="notice">
-            <AlertTriangle size={18} />
-            <span><b>Pengingat kepatuhan:</b> sesuaikan komponen RKAS, format BKU, dan laporan dengan petunjuk teknis serta aplikasi resmi BPOPP Jawa Timur.</span>
-          </div>
-        </>
+        <DashboardPage
+          year={year} planned={planned} received={received} spent={spent} current={current}
+          t0={t0} todayTxCount={todayTx.length} inToday={inToday} outToday={outToday}
+          chart={chart} budgetsThisYearCount={budgetsThisYear.length} postedCount={posted.length}
+          unrealisasiCount={unrealisasi.length} documentsCount={data.documents.length}
+          inventoryCount={data.inventory.length} recentTx={tx.slice(0, 5)} documents={data.documents}
+          canEdit={canEdit} onEditTx={id => startEdit('transaction', id)}
+          onDeleteTx={id => removeItem('transaction', id)} onToggleReported={markTxReported}
+          onNavigate={setPage}
+        />
       )
 
       case 'RKAS': return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div><h3>Rencana Kegiatan dan Anggaran Sekolah</h3><p>Master komponen dapat disesuaikan dengan juknis resmi.</p></div>
-            <div className="actions">
-              {canEdit && (
-                <button className="btn primary" onClick={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}>
-                  <Plus size={16} /> Tambah item
-                </button>
-              )}
-            </div>
-          </div>
-          <SearchBox value={query} onChange={setQuery} placeholder="Cari kode, komponen, atau uraian RKAS..." />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  {rkasSort.th('code', 'Kode')}{rkasSort.th('component', 'Komponen')}{rkasSort.th('description', 'Uraian')}{rkasSort.th('volume', 'Volume')}
-                  {rkasSort.th('unitPrice', 'Harga satuan', 'money rule-left')}{rkasSort.th('pagu', 'Pagu', 'money')}
-                  {rkasSort.th('realisasi', 'Realisasi', 'money')}{rkasSort.th('sisa', 'Sisa', 'money')}{rkasSort.th('pct', '%', 'money')}
-                  <th>Lapor</th><th style={{ width: 110, textAlign: 'center' }}>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rkasSort.sorted.map(b => {
-                  const total = b.volume * b.unitPrice
-                  const used = realizationOf(b.id)
-                  const pct = total ? (used / total) * 100 : 0
-                  return (
-                    <tr key={b.id}>
-                      <td>{b.code}</td>
-                      <td>{b.component}</td>
-                      <td><b>{b.description}</b></td>
-                      <td>{b.volume} {b.unit}</td>
-                      <td className="money rule-left">{idr(b.unitPrice)}</td>
-                      <td className="money"><b>{idr(total)}</b></td>
-                      <td className="money">{idr(used)}</td>
-                      <td className="money">{idr(total - used)}</td>
-                      <td className="money">{Math.round(pct)}%</td>
-                      <td>
-                        <span className={b.reported ? 'pill green' : 'pill orange'}>{b.reported ? 'Sudah' : 'Belum'}</span>
-                        {canEdit && (
-                          <button className="icon-btn" title={b.reported ? 'Tandai belum dilaporkan' : 'Tandai sudah dilaporkan'}
-                            onClick={() => markBudgetReported(b.id, !b.reported)}
-                            style={{ color: b.reported ? '#3E6B57' : '#8A5A16' }}>
-                            {b.reported ? <Check size={14} /> : <Clipboard size={14} />}
-                          </button>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <button className="icon-btn" title="Edit" onClick={() => startEdit('budget', b.id)}><Pencil size={14} /></button>
-                        {canEdit && (
-                          <button className="icon-btn" title="Hapus" style={{ color: '#A33A2B' }}
-                            onClick={() => removeItem('budget', b.id)}><Trash2 size={14} /></button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            {!rkasSort.sorted.length && <Empty text={query ? 'Tidak ada item RKAS yang cocok dengan pencarian.' : 'Belum ada item RKAS untuk tahun ini.'} />}
-          </div>
-        </section>
+        <RkasPage
+          sort={rkasSort} query={query} onQuery={setQuery} canEdit={canEdit}
+          realizationOf={realizationOf} onToggleReported={markBudgetReported}
+          onEdit={id => startEdit('budget', id)} onDelete={id => removeItem('budget', id)}
+          onAdd={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}
+        />
       )
 
       case 'Transaksi': return (
