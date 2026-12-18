@@ -1,7 +1,7 @@
 # Desain: Modul Pelaporan BPOPP Terintegrasi — SIMBOPP YPM
 
 - **Tanggal:** 2026-12-18
-- **Status:** DISETUJUI user (lihat bagian 10, Rekaman Keputusan). Satu konfirmasi tersisa: provenans data awal pejabat (bagian 3.1) — menunggu verifikasi SK.
+- **Status:** DISETUJUI user (lihat bagian 10, Rekaman Keputusan). Semua butir konfirmasi selesai 2026-12-18; data awal pejabat berstatus "aktif — menunggu verifikasi SK".
 - **Permintaan user:** merancang fitur + model data agar RKAS, RPK, kuitansi, BKU, RPK bulanan, dan BAPK dihasilkan otomatis dari input transaksi yang sama; validasi MENANDAI anomali (tidak memperbaiki diam-diam).
 - **Basis:** pembacaan langsung 7 dokumen sumber (RKAS 2026 pdf+xlsx, RKAS BPOPP MANUAL xlsx, KUITANSI docx, BKU pdf, RPK xlsx, BAPK xlsx). Temuan per dokumen di bagian 2.
 
@@ -86,7 +86,7 @@ Notasi: entitas **Bold**, field penting `nama: tipe`. Relasi ditulis `A 1—* B`
     | Bendahara (historis) | Elok Mutoharoh (varian: Elok Mutohatoh) | historis | BKU, RPK 12 bulan, BAPK, RKAS. |
     | Bendahara (template lama) | Riza Ari Wahyuni, S.Pd | historis — JANGAN dipakai otomatis | Template kuitansi lama. |
 
-  - ⚠️ Konfirmasi provenans pejabat masih menunggu user (lihat bagian 10, butir B) — tabel di atas merekam keputusan user apa adanya, dengan catatan bukti yang jujur.
+  - ✅ Dikonfirmasi user (2026-12-18): Maskuri & Alfira = pejabat aktif terbaru (menunggu verifikasi SK); Nur Said & Elok = penandatangan historis dokumen 2026; Riza = template lama. Catatan bukti pada tabel tetap dipertahankan sebagai jejak provenans.
 - **Decree** (SK) — `id`, `kind: 'pemeriksaan_kas' | 'pengangkatan_bendahara'`, `number`, `date`, `issuer`, `validFrom`, `validTo`. Seed: 400.3/3336/101.01/2026 (15 Juni 2026); 4604/104/12/37/SK/VII/2025 (Jan–Jun); 4786/104/12/37/SK/VII/2026 (Jul–Des). BAPK memilih SK secara otomatis dari tanggal dokumen. SK kepegawaan pejabat baru (Maskuri/Alfira) ditambahkan setelah verifikasi.
 - **ExpenseCode** (kode belanja) — seed: `5.2.1.0.4.0.1` Belanja Pegawai; `5.2.2.2.7.0.1` Belanja Barang dan Jasa; `5.2.3.2.8.0.1` Belanja Modal Peralatan Mesin; `5.2.3.2.8.0.2` Belanja Modal Aset Tetap Lainnya.
 - **ActivityCategory** (kategori kegiatan) — `canonicalCode`, `label`, `aliases[]`, `formatMapping: {official?: string, tw?: string}`. Seed dengan pasangan alias teramati: 1.1 Kegiatan Pembelajaran & Ekstrakurikuler; 1.3 Kegiatan Evaluasi Pembelajaran; **1.4 Penyediaan Alat/Bahan/Media Pembelajaran ≡ 1.7 Bahan/Alat/Media Pembelajaran** (alias!); 1.5 Pengadaan/Pemeliharaan Sarana Prasarana; 1.6 Jasa GTT/PTT; varian romawi I–V (Sheet1) dipetakan sebagai alias.
@@ -259,19 +259,16 @@ Tiap fase = commit terpisah di git, gerbang verifikasi per task — mengikuti bu
 |---|---|---|
 | 1 | Pembukuan otoritatif | **Dua aliran terpisah.** BKU Rp236.732.832 = ledger utama (BPOPP Tahap 1). Jejak Rp52.137.588 (RPK/BAPK) = aliran terpisah status `belum direkonsiliasi`. Jangan gabung saldo; jangan anggap 52,1 jt pencairan kedua tanpa bukti; sediakan fitur rekonsiliasi. Alasan: perbedaan saldo terlalu besar untuk penyesuaian otomatis. |
 | 2 | Nomor kuitansi kanonik | `001/SMK-YPM14/BPOPP/BBJ/I/2026` — SEQ global per tahun anggaran; tanpa nomor berulang; tanpa pakai ulang nomor terbit; sufiks romawi bulan mengikuti tanggal kuitansi; BBJ/BM dibedakan; terhubung nomor bukti BKU. Kode sekolah `SMK-YPM14` (bukan SMA-YPM3/SMA-YPM14). |
-| 3 | Pejabat & penandatangan | Kepala sekolah: **H. Maskuri, S.Ag**; Bendahara BPOPP: **Alfira Tri Emalia, S.Sos**; Pemeriksa: **H. Maskuri, S.Ag**; Riza Ari Wahyuni = historis/template lama (jangan otomatis). Semua jabatan berperiode (`validFrom`/`validTo`); dokumen terbit memakai snapshot. ⚠️ **Menunggu konfirmasi user (butir B bawah)** — provenans tabel tidak cocok dengan 7 dokumen sumber. |
+| 3 | Pejabat & penandatangan | Kepala sekolah: **H. Maskuri, S.Ag**; Bendahara BPOPP: **Alfira Tri Emalia, S.Sos**; Pemeriksa: **H. Maskuri, S.Ag**; Riza Ari Wahyuni = historis/template lama (jangan otomatis). Semua jabatan berperiode (`validFrom`/`validTo`); dokumen terbit memakai snapshot. ✅ Dikonfirmasi user 2026-12-18: Maskuri & Alfira aktif (menunggu verifikasi SK); Nur Said & Elok historis. |
 | 4 | Format keluaran | RKAS/BKU/RPK/BAPK/LPJ: PDF+XLSX; Kuitansi: PDF+DOCX (DOCX diedit sebelum terbit, PDF arsip final); Daftar anomali: PDF+XLSX. Dua varian: format internal sekolah + format pelaporan dinas. |
 | 5 | Impor historis | **Impor seluruh dokumen lama** (BKU pdf, kuitansi docx, 12 sheet RPK, 12 sheet BAPK, semua versi RKAS) → jalankan R1–R14 → temuan ke antrean anomali. Data impor berstatus `historical_import`; guard agar transaksi sama tidak terhitung dua kali (BKU + kuitansi). |
 | 6 | Triwulan & semester | **Triwulan kalender** (TW1 Jan–Mar, TW2 Apr–Jun, TW3 Jul–Sep, TW4 Okt–Des). Judul "SEMESTER GENAP" bukan dasar pengelompokan. Tahun anggaran = dasar periode pembukuan. |
 | 7 | Urutan implementasi | Fase 0–6 sesuai bagian 9; generator laporan setelah fondasi ledger+rekonsiliasi; gerbang tsc/vitest/build tiap fase; fungsi lama tidak dihilangkan saat refactor. |
 
-### Butir yang masih menunggu konfirmasi user
+### Butir konfirmasi — SELESAI (2026-12-18)
 
-- **A. Status angka Rp52.137.588** — keputusan 1 di atas sudah efektif memilih: *"Belum dapat dipastikan. Pisahkan dahulu dan lakukan rekonsiliasi."* → stream `unreconciled` + fitur rekonsiliasi. (Terkunci.)
-- **B. Identitas pejabat** — tabel keputusan (keputusan 3) dicatat apa adanya, TAPI verifikasi bukti menunjukkan ketidakcocokan dengan 7 dokumen sumber:
-  - "Maskuri sebagai kepala sekolah berdasarkan RKAS dan BKU" — padahal RKAS (20 Jan 2026) dan BKU (15 Des 2026) menandatangani **Nur Said, S.Pd**;
-  - "Alfira Tri Emalia sebagai bendahara berdasarkan BKU, RPK, dan BAPK" — padahal ketiga dokumen itu menyebut **Elok Mutoharoh**; nama Alfira Tri Emalia **tidak muncul sama sekali** di 7 dokumen (pencarian 0 hasil).
-  - Kemungkinan yang dicatat sistem: Maskuri & Alfira = pejabat aktif terbaru (berdasarkan SK di luar dokumen 2026 — menunggu verifikasi), Nur Said & Elok = pejabat historis dokumen 2026. **Mohon konfirmasi/koreksi sebelum Fase 1 (master data) dibangun.**
+- **A. Status angka Rp52.137.588** — terjawab oleh keputusan 1: *"Belum dapat dipastikan. Pisahkan dahulu dan lakukan rekonsiliasi."* → stream `unreconciled` + fitur rekonsiliasi. ✅ Terkunci.
+- **B. Identitas pejabat** — verifikasi terhadap 7 dokumen sumber: RKAS/BKU menandatangani **Nur Said, S.Pd** (kepala) dan **Elok Mutoharoh** (bendahara); BAPK menyebut **H. Maskuri, S.Ag** sebagai pemeriksa (kolom jabatan tertulis "Kepala SMK YPM 14"); kuitansi lama menyebut **Riza Ari Wahyuni, S.Pd**; nama "Alfira Tri Emalia, S.Sos" tidak muncul di 7 dokumen. **Konfirmasi user (2026-12-18):** Maskuri & Alfira Tri Emalia = pejabat aktif terbaru (menunggu verifikasi SK sekolah); Nur Said & Elok Mutoharoh = penandatangan historis dokumen 2026; Riza Ari Wahyuni = template lama (tidak dipakai otomatis). Catatan provenans di bagian 3.1 dipertahankan sebagai jejak audit. ✅ Terkunci.
 
 ## 11. Batasan yang dipertahankan dari PROJECT/PRODUCT existing
 
