@@ -1,0 +1,77 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Personel administrasi SMK YPM 14 Sumobito yang mengelola keuangan bantuan BPOPP Jawa Timur:
+
+- **Operator** — petugas input harian: transaksi, nota/kuitansi, inventaris.
+- **Bendahara** — verifying dan mem-posting transaksi, memantau arus kas dan pencairan.
+- **Kepala Sekolah** — meninjau realisasi dan laporan; tanpa hak mengubah data.
+- **Administrator** — pengelola aplikasi: year anggaran, saldo awal, akun pengguna, reset data.
+
+Semua pengguna berada di lingkungan sekolah: satu perangkat atau beberapa perangkat dengan koneksi internet, sering diakses dari laptop dan HP, pada jam sibuk administrasi di akhir bulan. Mereka bukan pengguna profesional desain; mereka perlu catatan yang jelas dan cepat, bukan antarmuka yang mencolok.
+
+## Product Purpose
+
+Alat administrasi keuangan internal untuk mencatat dan memantau rencana anggaran (RKAS), transaksi pemasukan-pengeluaran, Buku Kas Umum, tahapan pencairan dana, inventaris barang, dan arsip bukti transaksi, lalu menyusun rekap internal.
+
+Success means: petugas dapat mencatat transaksi dan langsung melihat dampaknya pada arus kas serta realisasi anggaran tanpa berpindah aplikasi atau menghitung manual.
+
+## Positioning
+
+Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BPOPP Pemerintah Provinsi Jawa Timur. Rekap internal untuk keperluan sekolah; format pelaporan resmi mengikuti juknis BPOPP yang berlaku danAdjustments dilakukan manual.
+
+## Operating Context
+
+- Dataicians breakdown dan pelaporan keuangan sekolah dilakukan di akhir bulan, ketika banyak transaksi need direkap sekaligus.
+- Pen penggunaahn saat ini tersimpan di localStorage browser (mode demo). Sinkronisasi multi-user via Cloud Firestore belum diaktifkan.
+- Bukti transaksi berupa PDF/JPG/PNG berupa nota atau kuitansi, diunggah sebagai arsip digital.
+- Operator dan bendahara berada di lokasi yang sama, namun dapat menggunakan perangkat berbeda; role switch di aplikasi saat ini hanya simulasi tampilan, bukan kontrol keamanan produksi.
+- Formalitas dokumen resmi BPOPP mengikat format BKU, komponen RKAS, dan LPJ — UI harus terlihat kredibel dan tidak seperti aplikasi mainan.
+
+## Capabilities and Constraints
+
+**Fungsi yang tersedia (MVP, 10 halaman):** Dashboard (statistik, grafik arus kas bulanan, ringkasan realisasi), RKAS, Transaksi (pencarian + ekspor CSV), BKU (rekap + ekspor CSV), Pencairan, Pengadaan & Inventaris, Arsip Digital (unggah maks. 10 MB), Laporan (realisasi per komponen), Audit Trail (append-only), Pengaturan (tahun anggaran, saldo awal, simulasi role, reset data). Plus halaman login.
+
+**Batasan teknis yang harus dipertahankan:**
+- React 19 + Vite 6 + TypeScript, satu file `src/App.tsx` sebagai entry UI, CSS global di `src/styles.css`.
+- Firebase Auth (email/password) sudah terhubung; data masih localStorage.
+- Tanpa backend; tidak boleh menambah dependensi berat atau memindahkan state ke layanan baru dalam pekerjaan desain ini.
+- Format Rupiah tanpa desimal; input numerik diparse aman (tidak boleh negatif).
+- Antarmuka berbahasa Indonesia; istilah keuangan memakai nomenklatur BPOPP.
+
+## Brand Commitments
+
+- Nama produk: **SIMBOPP YPM** — Sistem Informasi Manajemen BPOPP untuk SMK YPM 14 Sumobito.
+- Logo resmi **SIMBOPP YPM** terbaru (burgundy-emas, latar merah tua gradien dengan
+  nameplate "SMK YPM14 Sumobito") adalah aset wajib yang utuh di sidebar dan halaman
+  login, ditampilkan di atas kartu putih agar kontras dengan rail burgundy aplikasi.
+- Aksen warna yang dikonfirmasi: **burgundy `#6E1122`**, diambil dari latar logo —
+  dipakai dengan disiplin agar emas pada logo tetap menjadi satu-satunya warna hangat
+  yang menonjol.
+- Karakter: serius, formal, dan dapat dipercaya — mencerminkan dokumen resmi keuangan sekolah, bukan aplikasi consumer yang playful.
+
+## Evidence on Hand
+
+- Logo: `public/logo.png` (512×512) dan `public/icon-192.png` (192×192),源自 file asli `Logo Pendidikan dan Keuangan BPOPP YPM.png` (1254×1254).
+- Data aplikasi saat ini kosong (tanpa transaksi, RKAS, atau inventaris) — tidak ada data contoh nyata yang boleh dipakai sebagai referensi.
+- Aplikasi sudah live di `https://simbpopp-ypm.web.app` dengan satu akun admin terverifikasi (`kromdhoni10@gmail.com`).
+- README dan FIREBASE_SETUP.md di repo_menu mendokumentasikan batas MVP dan status integrasi Firebase.
+
+## Product Principles
+
+1. **C-scan before act** — petugas harus bisa melihat posisi Anggaran hari ini dalam satu layar, lalu langsung acted on.
+2. **Satu sumber kebenaran** — angka di dashboard, BKU, dan laporan berasal dari transaksi yang sama; jangan pernah tampil dua angka berbeda untuk hal yang sama.
+3. **Jejak audit tanpa friksi** — setiap perubahan tercatat otomatis, tetapi pencatatan tidak boleh terasa seperti paperwork.
+4. **Formalitas yang hangat** — tampil kredibel seperti dokumen resmi, namun tenang dan jelas seperti iOS Settings.
+5. **Jujur soal batas** — label dan catatan harus menyatakan kapan aplikasi masih dalam mode demo, agar petugas tidak keliru memasukkan data riil.
+
+## Accessibility & Inclusion
+
+Pengguna akhir adalah staf sekolah dengan perangkat varying, termasuk HP dan koneksi lambat. Prioritaskan: kontras teks yang memenuhi WCAG AA pada latar burgundy dan putih, target sentuh minimal 44×44 px pada perangkat sentuh, tabel keuangan yang tetap terbaca saat di-zoom, dan navigasi yang berfungsi penuh tanpa hover.

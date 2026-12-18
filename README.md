@@ -1,0 +1,58 @@
+# SIMBOPP YPM
+
+Sistem Informasi Manajemen BPOPP untuk SMK YPM 14 Sumobito. Aplikasi ini merupakan alat administrasi internal dan bukan pengganti aplikasi resmi BPOPP Pemerintah Provinsi Jawa Timur.
+
+## Status saat ini
+- Demo lokal: data tersimpan di localStorage browser yang sedang digunakan.
+- Firebase: konfigurasi SDK disiapkan, tetapi autentikasi, sinkronisasi multi-user, dan Storage belum aktif sebelum proyek Firebase sekolah disiapkan dan integrasi repository diselesaikan.
+- Jangan masukkan data keuangan riil ke demo lokal.
+- Role switch demo hanya untuk uji tampilan, bukan kontrol keamanan produksi.
+
+## Kebutuhan
+- Windows 11
+- Node.js LTS (20 atau lebih baru)
+- npm
+- Akun Google untuk membuat proyek Firebase
+
+## Menjalankan di Windows PowerShell
+```powershell
+cd path\ke\simbopp-ypm
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+Buka URL lokal yang ditampilkan Vite, biasanya http://localhost:5173.
+
+## Konfigurasi Firebase
+1. Buat proyek Firebase khusus sekolah melalui Firebase Console.
+2. Tambahkan aplikasi Web dan salin konfigurasi ke `.env`.
+3. Aktifkan Authentication > Email/Password.
+4. Buat Cloud Firestore dan Storage.
+5. Deploy rules/indexes: `firebase deploy --only firestore:rules,firestore:indexes,storage`.
+6. Buat user melalui proses admin yang aman dan isi dokumen `users/{uid}` dengan `schoolId: "smk-ypm14-sumobito"` dan role yang disetujui.
+7. Lengkapi integrasi Firebase Auth, Firestore repository, dan Storage sebelum digunakan multi-user. Jangan anggap pengisian `.env` saja sudah mengaktifkan sinkronisasi.
+
+## Build dan Hosting
+```powershell
+npm run build
+npm install -g firebase-tools
+firebase login
+firebase use --add
+firebase deploy --only hosting
+```
+Alamat akan berbentuk `https://PROJECT_ID.web.app`. Deployment hanya dilakukan setelah pemeriksaan keamanan dan persetujuan sekolah.
+
+## Struktur
+- `src/App.tsx`: halaman dan alur UI MVP.
+- `src/types.ts`: tipe data.
+- `src/lib/format.ts`: format Rupiah dan perhitungan saldo.
+- `src/lib/store.ts`: penyimpanan demo lokal dan audit UI.
+- `src/lib/firebase.ts`: inisialisasi Firebase SDK.
+- `firestore.rules`, `storage.rules`: baseline aturan akses yang wajib ditinjau dan diuji.
+- `firebase.json`, `firestore.indexes.json`: konfigurasi deploy.
+
+## Batasan MVP
+- Demo menyediakan dashboard, RKAS, transaksi, BKU internal, monitoring pencairan, inventaris, arsip lokal, laporan CSV, dan audit log lokal.
+- Pengadaan multi-item, ekspor XLSX/PDF final, autentikasi Firebase, sinkronisasi cloud, serta audit trail server-side perlu dilengkapi sebelum produksi.
+- Format BKU, komponen RKAS, dan LPJ harus disesuaikan dengan juknis BPOPP dan format resmi yang berlaku.
+- Rules Firebase adalah baseline awal, bukan hasil audit keamanan. Uji dengan Firebase Emulator Suite dan review ahli sebelum menyimpan data riil.

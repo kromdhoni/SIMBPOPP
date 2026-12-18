@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440,initial-scale=1">
+<title>SIMBOPP YPM — Sistem Penanda Arah</title>
+<style>
+:root{--maroon:#4A1620;--ground:#F2EDE4;--ink:#161513;--orange:#C46A20;--line:rgba(22,21,19,.10);--shadow:0 6px 18px rgba(22,21,19,.08)}
+*{box-sizing:border-box}
+body{margin:0;width:1440px;height:900px;overflow:hidden;font-family:-apple-system,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased}
+button,select{font:inherit}
+.shell{display:flex;height:900px}
+.rail{width:228px;height:900px;padding:17px 12px 14px;background:var(--maroon);color:rgba(255,255,255,.72);display:flex;flex-direction:column;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px;padding:0 3px 14px}
+.logo{width:46px;height:46px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(22,21,19,.16);flex-shrink:0}
+.seal{width:28px;height:28px;border-radius:50%;background:#2F6B4F;box-shadow:inset 0 0 0 3px #C6A15B,inset 0 0 0 5px #fff}
+.brand b{display:block;color:#fff;font-size:13px;letter-spacing:.01em}.brand small{display:block;margin-top:2px;font-size:11px;color:rgba(255,255,255,.68)}
+nav{display:grid;gap:2px}.nav{height:30px;padding:0 9px;border-radius:9px;display:flex;align-items:center;gap:9px;font-size:11.5px;color:rgba(255,255,255,.68)}
+.nav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.nav.on{background:rgba(255,255,255,.13);color:#fff;font-weight:650}
+.rail-foot{margin-top:auto;padding:10px 8px 0;border-top:1px solid rgba(255,255,255,.14);font-size:11px;color:rgba(255,255,255,.68);line-height:1.7}.rail-foot b{color:#fff;font-size:11px;letter-spacing:.08em}.status-dot{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:rgba(255,255,255,.72);vertical-align:1px}
+.work{flex:1;min-width:0;height:900px;display:flex;flex-direction:column;background:var(--ground)}
+.top{height:68px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;background:var(--ground);border-bottom:1px solid var(--line);flex-shrink:0}
+.top h1{margin:0 0 3px;font-size:18px;line-height:1;letter-spacing:-.02em}.top p{margin:0;font-size:11.5px;color:rgba(22,21,19,.68)}
+.tools{display:flex;align-items:center;gap:10px}.year{height:32px;padding:0 28px 0 10px;border:1px solid rgba(22,21,19,.18);border-radius:10px;background:#fff;color:var(--ink);font-size:11.5px;box-shadow:0 2px 6px rgba(22,21,19,.05)}
+.user{height:40px;padding:4px 10px 4px 5px;border:1px solid rgba(22,21,19,.10);border-radius:12px;background:#fff;display:flex;align-items:center;gap:8px;box-shadow:0 2px 7px rgba(22,21,19,.05)}
+.avatar{width:30px;height:30px;border-radius:9px;background:var(--maroon);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}.user b{font-size:11.5px;font-weight:650;white-space:nowrap}
+.icon-btn{width:36px;height:36px;border:1px solid rgba(22,21,19,.12);border-radius:10px;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 6px rgba(22,21,19,.05)}.icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.band{height:84px;padding:8px 22px;background:var(--maroon);color:#fff;display:flex;align-items:center;gap:18px;box-shadow:0 5px 14px rgba(74,22,32,.16);position:sticky;top:68px;z-index:4;flex-shrink:0}
+.band-no{font-size:52px;line-height:1;font-weight:760;letter-spacing:-.055em;color:rgba(255,255,255,.58);font-variant-numeric:tabular-nums}.band-msg{display:flex;align-items:center;gap:11px;font-size:20px;line-height:1;font-weight:650;letter-spacing:-.025em}
+.band-arrow{width:9px;height:9px;border-right:2px solid rgba(255,255,255,.72);border-bottom:2px solid rgba(255,255,255,.72);transform:rotate(-45deg);margin-left:1px}
+.main{padding:14px 18px 10px;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.stat{height:98px;padding:11px 13px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow)}
+.stat label{display:block;font-size:12px;color:rgba(22,21,19,.68)}.stat strong{display:block;margin:9px 0 5px;font-size:19px;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums}.stat small{font-size:11.5px;color:rgba(22,21,19,.68)}
+.two{display:grid;grid-template-columns:1.78fr 1fr;gap:10px;height:280px;margin-bottom:10px}.panel{height:100%;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between}.panel h2{margin:0 0 3px;font-size:13px;letter-spacing:-.01em}.panel .sub{margin:0;font-size:11.5px;color:rgba(22,21,19,.68)}.legend{display:flex;gap:12px;font-size:11px;color:rgba(22,21,19,.68)}.key{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:2px;vertical-align:-1px}.key.in{background:var(--maroon)}.key.out{background:var(--ink)}
+.chart{height:168px;margin-top:9px;display:flex;align-items:flex-end;gap:7px;border-bottom:1px solid rgba(22,21,19,.22)}.month{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}.bar{width:10px;height:calc(var(--v) * .95px);min-height:0;border-radius:3px 3px 0 0}.bar.in{background:var(--maroon)}.bar.out{background:rgba(22,21,19,.76)}
+.months{display:flex;gap:7px;margin-top:5px}.months span{flex:1;text-align:center;font-size:11px;color:rgba(22,21,19,.68)}
+.summary .percent{display:flex;align-items:baseline;justify-content:space-between;margin:17px 0 8px}.percent b{font-size:29px;line-height:1;letter-spacing:-.04em;color:var(--maroon);font-variant-numeric:tabular-nums}.percent span{font-size:11.5px;color:rgba(22,21,19,.68)}
+.meter{height:8px;border-radius:99px;background:rgba(22,21,19,.10);overflow:hidden}.meter i{display:block;width:43%;height:100%;border-radius:99px;background:var(--maroon)}
+.metrics{margin-top:10px}.metric{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(22,21,19,.08);font-size:11.5px;color:rgba(22,21,19,.68)}.metric:last-child{border-bottom:0}.metric b{color:var(--ink);font-size:11.5px;font-variant-numeric:tabular-nums}
+.table-panel{height:225px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow);overflow:hidden}.mini-band{height:38px;padding:0 13px;background:var(--maroon);color:#fff;display:flex;align-items:center;justify-content:space-between}.mini-band b{font-size:12px;letter-spacing:.055em}.mini-band span{font-size:11.5px;color:rgba(255,255,255,.72)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px}th{height:25px;padding:0 10px;text-align:left;background:var(--ground);color:rgba(22,21,19,.68);font-size:11px;font-weight:650;border-bottom:1px solid var(--line)}td{height:26px;padding:0 10px;border-bottom:1px solid rgba(22,21,19,.07);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.money{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}.status{display:inline-block;padding:3px 7px;border-radius:99px;background:rgba(22,21,19,.06);font-size:11.5px}.status.posted{color:rgba(22,21,19,.68)}.status.void{color:var(--orange);background:rgba(196,106,32,.10)}
+.notice{height:29px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.58);display:flex;align-items:center;font-size:11.5px;color:rgba(22,21,19,.68)}.notice b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="rail">
+  <div class="brand"><div class="logo"><div class="seal"></div></div><div><b>SIMBOPP YPM</b><small>SMK YPM 14 Sumobito</small></div></div>
+  <nav>
+    <div class="nav on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Dashboard</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M8 4h8M9 2h6v4H9zM6 4H4v18h16V4h-2M8 12h8M8 16h6"/></svg>RKAS</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 7h13M14 4l3 3-3 3M20 17H7M10 14l-3 3 3 3"/></svg>Transaksi</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zM8 3v18M11 8h5M11 12h5"/></svg>BKU</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></svg>Pencairan</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="m4 7 8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg>Pengadaan & Inventaris</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3zM3 9h18"/></svg>Arsip Digital</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg>Laporan</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3 8 8 10 5-2 8-5 8-10V6zM9 12l2 2 4-5"/></svg>Audit Trail</div>
+    <div class="nav"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"/></svg>Pengaturan</div>
+  </nav>
+  <div class="rail-foot"><b><span class="status-dot"></span>DEMO MODE</b><br>SIMBOPP YPM · v1.0</div>
+</aside>
+<div class="work">
+  <header class="top"><div><h1>Dashboard</h1><p>SMK YPM 14 Sumobito · Tahun Anggaran 2026</p></div><div class="tools"><select class="year" aria-label="Tahun anggaran"><option>2026</option></select><div class="user"><div class="avatar">K</div><b>Kromdhoni - Administrator / Administrator</b></div><button class="icon-btn" aria-label="Keluar"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/></svg></button></div></header>
+  <section class="band" aria-label="Orientasi bagian"><div class="band-no">01</div><div class="band-msg">Rencana Anggaran dan Realisasi <span class="band-arrow" aria-hidden="true"></span></div></section>
+  <main class="main">
+    <div class="stats">
+      <div class="stat"><label>Anggaran RKAS</label><strong>Rp 428.750.000</strong><small>Rencana tahun 2026</small></div>
+      <div class="stat"><label>Dana Diterima</label><strong>Rp 312.400.000</strong><small>Transaksi penerimaan posted</small></div>
+      <div class="stat"><label>Pengeluaran</label><strong>Rp 186.250.000</strong><small>Transaksi pengeluaran posted</small></div>
+      <div class="stat"><label>Saldo Berjalan</label><strong>Rp 126.150.000</strong><small>Saldo awal + arus kas</small></div>
+    </div>
+    <div class="two">
+      <section class="panel"><div class="panel-head"><div><h2>Arus Kas Bulanan</h2><p class="sub">Penerimaan dan pengeluaran tahun 2026</p></div><div class="legend"><span><i class="key in"></i>Penerimaan</span><span><i class="key out"></i>Pengeluaran</span></div></div><div class="chart">
+        <div class="month" aria-label="Jan: Penerimaan 0 juta, Pengeluaran 12.5 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:12.5"></i></div>
+        <div class="month" aria-label="Feb: Penerimaan 150 juta, Pengeluaran 18.2 juta"><i class="bar in" style="--v:150"></i><i class="bar out" style="--v:18.2"></i></div>
+        <div class="month" aria-label="Mar: Penerimaan 0 juta, Pengeluaran 9.4 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:9.4"></i></div>
+        <div class="month" aria-label="Apr: Penerimaan 0 juta, Pengeluaran 24.8 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:24.8"></i></div>
+        <div class="month" aria-label="Mei: Penerimaan 62.4 juta, Pengeluaran 16.3 juta"><i class="bar in" style="--v:62.4"></i><i class="bar out" style="--v:16.3"></i></div>
+        <div class="month" aria-label="Jun: Penerimaan 0 juta, Pengeluaran 21.7 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:21.7"></i></div>
+        <div class="month" aria-label="Jul: Penerimaan 0 juta, Pengeluaran 13.9 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:13.9"></i></div>
+        <div class="month" aria-label="Agu: Penerimaan 0 juta, Pengeluaran 30.4 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:30.4"></i></div>
+        <div class="month" aria-label="Sep: Penerimaan 0 juta, Pengeluaran 11.2 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:11.2"></i></div>
+        <div class="month" aria-label="Okt: Penerimaan 100 juta, Pengeluaran 27.9 juta"><i class="bar in" style="--v:100"></i><i class="bar out" style="--v:27.9"></i></div>
+        <div class="month" aria-label="Nov: Penerimaan 0 juta, Pengeluaran 0 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:0"></i></div>
+        <div class="month" aria-label="Des: Penerimaan 0 juta, Pengeluaran 0 juta"><i class="bar in" style="--v:0"></i><i class="bar out" style="--v:0"></i></div>
+      </div><div class="months"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>Mei</span><span>Jun</span><span>Jul</span><span>Agu</span><span>Sep</span><span>Okt</span><span>Nov</span><span>Des</span></div></section>
+      <section class="panel summary"><h2>Ringkasan Realisasi</h2><p class="sub">Penggunaan terhadap rencana RKAS</p><div class="percent"><b>43%</b><span>Realisasi belanja</span></div><div class="meter"><i></i></div><div class="metrics"><div class="metric"><span>Total item RKAS</span><b>27</b></div><div class="metric"><span>Transaksi posted</span><b>64</b></div><div class="metric"><span>Dokumen tersimpan</span><b>38</b></div><div class="metric"><span>Barang inventaris</span><b>12</b></div></div></section>
+    </div>
+    <section class="table-panel"><div class="mini-band"><b>05 · TRANSAKSI TERBARU</b><span>Aktivitas keuangan tahun berjalan</span></div><table><thead><tr><th style="width:12%">Tanggal</th><th style="width:31%">Uraian</th><th style="width:14%">Kategori</th><th style="width:15%">Jenis</th><th style="width:17%;text-align:right">Nominal</th><th style="width:11%">Status</th></tr></thead><tbody>
+      <tr><td>2026-11-28</td><td>Belanja ATK dan bahan tulis</td><td>Operasional</td><td>Pengeluaran</td><td class="money">Rp 8.450.000</td><td><span class="status posted">posted</span></td></tr>
+      <tr><td>2026-11-24</td><td>Uang kegiatan lomba kurikulum</td><td>Kegiatan</td><td>Pengeluaran</td><td class="money">Rp 12.750.000</td><td><span class="status posted">posted</span></td></tr>
+      <tr><td>2026-11-20</td><td>Termin pencairan tahap II</td><td>Pencairan</td><td>Penerimaan</td><td class="money">Rp 150.000.000</td><td><span class="status posted">posted</span></td></tr>
+      <tr><td>2026-11-18</td><td>Honorarium ekstrakurikuler</td><td>Kegiatan</td><td>Pengeluaran</td><td class="money">Rp 6.200.000</td><td><span class="status posted">posted</span></td></tr>
+      <tr><td>2026-11-15</td><td>Perawatan laboratorium IPA</td><td>Sarana</td><td>Pengeluaran</td><td class="money">Rp 4.875.000</td><td><span class="status void">void</span></td></tr>
+      <tr><td>2026-11-12</td><td>Pengadaan laptop praktikum</td><td>Pengadaan</td><td>Pengeluaran</td><td class="money">Rp 28.900.000</td><td><span class="status posted">posted</span></td></tr>
+    </tbody></table></section>
+    <div class="notice"><b>Pengingat kepatuhan:</b> sesuaikan komponen RKAS, format BKU, dan laporan dengan petunjuk teknis serta aplikasi resmi BPOPP Jawa Timur.</div>
+  </main>
+</div>
+</div>
+</body>
+</html>

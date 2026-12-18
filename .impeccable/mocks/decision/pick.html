@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>SIMBOPP YPM — Buku Kas Harian</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;width:1440px;height:900px;overflow:hidden;font-family:-apple-system,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;color:#23201E;background:#F4EFE6;-webkit-font-smoothing:antialiased}
+.shell{display:flex;height:900px}
+.rail{width:258px;background:#4A1620;color:#E8DCD0;padding:22px 14px;display:flex;flex-direction:column;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 20px}
+.logo{width:46px;height:46px;border-radius:13px;background:#FBF8F3;display:grid;place-items:center;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.seal{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#2E7D4F 0 55%,#C8A24A 55% 100%);border:3px solid #FBF8F3}
+.brand b{display:block;font-size:14.5px;color:#fff}
+.brand small{display:block;font-size:10px;color:#BFA99E;margin-top:3px}
+.tag{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#E4D2C6;background:rgba(255,255,255,.09);padding:8px 10px;border-radius:9px;margin:0 2px 14px}
+nav{display:grid;gap:3px}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;font-size:13px;color:#C4AEA3;position:relative}
+.nav.on{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.nav.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#FBF8F3}
+.dot{width:7px;height:7px;border-radius:2px;background:currentColor;opacity:.5}
+.rail-bot{margin-top:auto;font-size:10px;color:#A99085;padding:0 8px}
+.top{height:78px;background:#FBF8F3;border-bottom:1px solid #E3D9C9;padding:0 28px;display:flex;align-items:center;justify-content:space-between}
+.top h1{margin:0 0 4px;font-size:19px;font-weight:700;color:#2B2320}
+.top p{margin:0;font-size:11px;color:#8C8278}
+.tr{display:flex;align-items:center;gap:12px}
+.sel{border:1px solid #DCD1C0;border-radius:9px;padding:8px 12px;font-size:12px;background:#fff;color:#4A1620}
+.chip{display:flex;align-items:center;gap:9px}
+.av{width:33px;height:33px;border-radius:50%;background:#4A1620;color:#F7F1E7;display:grid;place-items:center;font-weight:700;font-size:13px}
+.chip b{display:block;font-size:12px;color:#2B2320}
+.chip small{display:block;font-size:10px;color:#8C8278}
+.main{flex:1;min-width:0;padding:22px 28px 0}
+/* the ledger line: one alignment rule that runs through the whole page */
+.rule{height:1px;background:#DCD1C0;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{background:#FBF8F3;border:1px solid #E3D9C9;border-radius:15px;padding:0 18px 15px;box-shadow:0 1px 2px rgba(35,32,30,.05),0 8px 20px rgba(35,32,30,.055);overflow:hidden}
+.st{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8C8278;padding:15px 0 0}
+.st i{width:28px;height:28px;border-radius:9px;background:#F1E9DC;display:grid;place-items:center;font-style:normal;font-size:13px;color:#A9741F}
+.st strong{display:block;font-size:21px;margin:9px 0 4px;color:#2B2320;letter-spacing:-.5px;font-variant-numeric:tabular-nums;text-align:right}
+.st small{font-size:10px;color:#A09388;display:block;text-align:right}
+/* the spine: the balance card is marked as the book's spine */
+.card.spine{background:#4A1620;border-color:#4A1620;box-shadow:0 1px 2px rgba(74,22,32,.2),0 10px 26px rgba(74,22,32,.22)}
+.card.spine .st{color:#D6C3B8}
+.card.spine .st i{background:rgba(255,255,255,.14);color:#F0DFCF}
+.card.spine strong{color:#fff}
+.card.spine small{color:#BFA99E}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:16px}
+.p{background:#FBF8F3;border:1px solid #E3D9C9;border-radius:15px;padding:18px;box-shadow:0 1px 2px rgba(35,32,30,.05),0 8px 20px rgba(35,32,30,.055)}
+.p h3{margin:0 0 4px;font-size:14px;color:#2B2320}
+.p p{margin:0;font-size:11px;color:#A09388}
+.chart{height:182px;margin-top:16px;display:flex;align-items:flex-end;gap:10px;border-bottom:1px solid #E3D9C9}
+.mcol{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}
+.bar{width:9px;border-radius:4px 4px 0 0}
+.b1{background:#3E6B57}.b2{background:#A9741F}
+.mons{display:flex;gap:10px;margin-top:7px}
+.mons span{flex:1;text-align:center;font-size:9px;color:#A09388}
+.pct{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 10px}
+.pct b{font-size:29px;color:#4A1620;font-variant-numeric:tabular-nums}
+.pct span{font-size:11px;color:#8C8278}
+.meter{height:9px;background:#EDE4D6;border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:43%;background:#4A1620;border-radius:99px}
+.mrow{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #EEE5D9;font-size:12px;color:#8C8278}
+.mrow b{color:#2B2320;font-variant-numeric:tabular-nums}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.btn{border:1px solid #DCD1C0;background:#fff;border-radius:10px;padding:8px 13px;font-size:11px;color:#4A1620;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;color:#8C8278;font-weight:600;background:#F5EFE4;padding:9px 10px;border-bottom:1px solid #DCD1C0}
+td{padding:10px;border-bottom:1px solid #EFE7DA;color:#5A514B}
+td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#2B2320}
+/* the money spine: vertical hairline separating the nominal column */
+th.money,td.money{border-left:1px solid #DCD1C0;padding-left:14px}
+.pill{display:inline-block;border-radius:99px;padding:3px 9px;font-size:10px;background:#F1E9DC;color:#6E625A}
+.pill.ok{background:#E5EDE7;color:#3E6B57}
+.pill.warn{background:#F7EBD3;color:#8A5A16}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;background:#FBF2E0;border:1px solid #E8D5AE;color:#7A5A1E;padding:11px 14px;border-radius:12px;font-size:11px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="rail">
+  <div class="brand"><div class="logo"><div class="seal"></div></div><div><b>SIMBOPP YPM</b><small>SMK YPM 14 Sumobito</small></div></div>
+  <div class="tag">▦ Sistem Administrasi BPOPP</div>
+  <nav>
+    <div class="nav on"><span class="dot"></span>Dashboard</div>
+    <div class="nav"><span class="dot"></span>RKAS</div>
+    <div class="nav"><span class="dot"></span>Transaksi</div>
+    <div class="nav"><span class="dot"></span>BKU</div>
+    <div class="nav"><span class="dot"></span>Pencairan</div>
+    <div class="nav"><span class="dot"></span>Pengadaan & Inventaris</div>
+    <div class="nav"><span class="dot"></span>Arsip Digital</div>
+    <div class="nav"><span class="dot"></span>Laporan</div>
+    <div class="nav"><span class="dot"></span>Audit Trail</div>
+    <div class="nav"><span class="dot"></span>Pengaturan</div>
+  </nav>
+  <div class="rail-bot"><span style="color:#A9741F">●</span> DEMO MODE<br>SIMBOPP YPM · v1.0</div>
+</aside>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+  <header class="top">
+    <div><h1>Dashboard</h1><p>SMK YPM 14 Sumobito · Tahun Anggaran 2026</p></div>
+    <div class="tr">
+      <select class="sel"><option>2026</option></select>
+      <div class="chip"><div class="av">K</div><div><b>Kromdhoni - Administrator</b><small>Administrator</small></div></div>
+    </div>
+  </header>
+  <div class="main">
+    <div class="rule"></div>
+    <div class="stats">
+      <div class="card"><div class="st"><span>Anggaran RKAS</span><i>▤</i></div><strong>Rp 428.750.000</strong><small>Rencana tahun 2026</small></div>
+      <div class="card"><div class="st"><span>Dana Diterima</span><i>↓</i></div><strong>Rp 312.400.000</strong><small>Transaksi penerimaan posted</small></div>
+      <div class="card"><div class="st"><span>Pengeluaran</span><i>↑</i></div><strong>Rp 186.250.000</strong><small>Transaksi pengeluaran posted</small></div>
+      <div class="card spine"><div class="st"><span>Saldo Berjalan</span><i>◫</i></div><strong>Rp 126.150.000</strong><small>Saldo awal + arus kas</small></div>
+    </div>
+    <div class="two">
+      <section class="p">
+        <h3>Arus Kas Bulanan</h3><p>Penerimaan dan pengeluaran tahun 2026</p>
+        <div class="chart">
+          <div class="mcol"><div class="bar b2" style="height:4%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:6%"></div><div class="bar b1" style="height:58%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:3%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:9%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:6%"></div><div class="bar b1" style="height:24%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:8%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:8%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:11%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:4%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:10%"></div><div class="bar b1" style="height:39%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:11%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:4%"></div><div class="bar b1" style="height:4%"></div></div>
+          <div class="mcol"><div class="bar b2" style="height:4%"></div><div class="bar b1" style="height:4%"></div></div>
+        </div>
+        <div class="mons"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>Mei</span><span>Jun</span><span>Jul</span><span>Agu</span><span>Sep</span><span>Okt</span><span>Nov</span><span>Des</span></div>
+      </section>
+      <section class="p">
+        <h3>Ringkasan Realisasi</h3><p>Penggunaan terhadap rencana RKAS</p>
+        <div class="pct"><b>43%</b><span>Realisasi belanja</span></div>
+        <div class="meter"><i></i></div>
+        <div style="margin-top:14px">
+          <div class="mrow"><span>Total item RKAS</span><b>27</b></div>
+          <div class="mrow"><span>Transaksi posted</span><b>64</b></div>
+          <div class="mrow"><span>Dokumen tersimpan</span><b>38</b></div>
+          <div class="mrow"><span>Barang inventaris</span><b>12</b></div>
+        </div>
+      </section>
+    </div>
+    <section class="p">
+      <div class="ph"><div><h3>Transaksi Terbaru</h3><p>Aktivitas keuangan tahun berjalan</p></div><button class="btn">Lihat semua</button></div>
+      <table>
+        <thead><tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Jenis</th><th class="money" style="text-align:right">Nominal</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>2026-11-28</td><td>Belanja ATK dan bahan tulis</td><td>Operasional</td><td>Pengeluaran</td><td class="r money">Rp 8.450.000</td><td><span class="pill ok">posted</span></td></tr>
+          <tr><td>2026-11-24</td><td>Uang kegiatan lomba kurikulum</td><td>Kegiatan</td><td>Pengeluaran</td><td class="r money">Rp 12.750.000</td><td><span class="pill ok">posted</span></td></tr>
+          <tr><td>2026-11-20</td><td>Termin pencairan tahap II</td><td>Pencairan</td><td>Penerimaan</td><td class="r money">Rp 150.000.000</td><td><span class="pill ok">posted</span></td></tr>
+          <tr><td>2026-11-18</td><td>Honorarium ekstrakurikuler</td><td>Kegiatan</td><td>Pengeluaran</td><td class="r money">Rp 6.200.000</td><td><span class="pill ok">posted</span></td></tr>
+          <tr><td>2026-11-15</td><td>Perawatan laboratorium IPA</td><td>Sarana</td><td>Pengeluaran</td><td class="r money">Rp 4.875.000</td><td><span class="pill warn">void</span></td></tr>
+          <tr><td>2026-11-12</td><td>Pengadaan laptop praktikum</td><td>Pengadaan</td><td>Pengeluaran</td><td class="r money">Rp 28.900.000</td><td><span class="pill ok">posted</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <div class="note"><span><b>Pengingat kepatuhan:</b> sesuaikan komponen RKAS, format BKU, dan laporan dengan petunjuk teknis serta aplikasi resmi BPOPP Jawa Timur.</span></div>
+  </div>
+</div>
+</div>
+</body>
+</html>

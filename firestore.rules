@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn(){ return request.auth != null; }
+    function userDoc(){ return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function sameSchool(schoolId){ return signedIn() && userDoc().schoolId == schoolId; }
+    function roleIn(roles){ return signedIn() && userDoc().role in roles; }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || roleIn(['admin','kepala_sekolah']));
+      allow create: if signedIn() && roleIn(['admin']) && request.resource.data.role in ['admin','operator','bendahara','kepala_sekolah'];
+      allow update: if signedIn() && roleIn(['admin']) && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+    match /{collection}/{docId} {
+      allow read: if signedIn() && resource.data.schoolId == userDoc().schoolId;
+      allow create: if signedIn() && request.resource.data.schoolId == userDoc().schoolId
+        && collection in ['fiscalYears','budgets','disbursements','transactions','procurements','documents','inventory','inventoryEvents','openingBalances','settings'];
+      allow update: if signedIn() && resource.data.schoolId == userDoc().schoolId
+        && collection in ['fiscalYears','budgets','disbursements','procurements','documents','inventory','settings']
+        && request.resource.data.schoolId == resource.data.schoolId;
+      allow delete: if false;
+    }
+    match /auditLogs/{id} {
+      allow read: if signedIn() && resource.data.schoolId == userDoc().schoolId;
+      allow create: if signedIn() && request.resource.data.schoolId == userDoc().schoolId;
+      allow update, delete: if false;
+    }
+  }
+}

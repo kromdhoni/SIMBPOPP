@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output — regenerate dengan `npm run build`; `npm run deploy` sudah build dulu
+dist/
+
+# Environment — konfigurasi Firebase lokal; salin dari .env.example
+.env
+.env.local
+.env.*.local
+
+# Cache Firebase CLI lokal
+.firebase/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
