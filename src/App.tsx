@@ -19,6 +19,8 @@ import { LoginScreen } from './components/LoginScreen'
 import { TxTable } from './components/TxTable'
 import { DashboardPage } from './pages/DashboardPage'
 import { RkasPage } from './pages/RkasPage'
+import { TransaksiPage } from './pages/TransaksiPage'
+import { BkuPage } from './pages/BkuPage'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -569,86 +571,24 @@ function App() {
       )
 
       case 'Transaksi': return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div><h3>Daftar Transaksi</h3><p>Transaksi posted masuk BKU; transaksi void tetap tersimpan untuk audit.</p></div>
-            <div className="actions">
-              {canEdit && (
-                <button className="btn primary" onClick={() => { setForm({ type: 'expense' }); setEditKind(null); setEditId(null); setShow(true) }}>
-                  <Plus size={16} /> Tambah transaksi
-                </button>
-              )}
-              <button className="btn ghost" onClick={() => exportCsv(
-                filteredTx.map(t => ({
-                  tanggal: t.date, uraian: t.description, kategori: t.category, jenis: t.type,
-                  nominal: t.amount, metode: t.method, vendor: t.vendor || '', bukti: t.receiptNo || '',
-                  dilapor: t.reported ? 'ya' : 'tidak',
-                })), 'transaksi-' + year)}><Download size={16} /> CSV</button>
-              <button className="btn ghost" onClick={() => exportPdf(
-                'Laporan Transaksi ' + year,
-                ['Tanggal', 'Uraian', 'Kategori', 'Jenis', 'Nominal', 'Status', 'Dilaporkan'],
-                filteredTx.map(t => [t.date, t.description, t.category, t.type, idr(t.amount), t.status, t.reported ? 'Sudah' : 'Belum']),
-                'transaksi-' + year, pdfMeta)}><FileText size={16} /> PDF</button>
-              <button className="btn ghost" onClick={() => exportXlsx(
-                'Transaksi ' + year,
-                ['Tanggal', 'Uraian', 'Kategori', 'Jenis', 'Nominal', 'Status', 'Dilaporkan'],
-                filteredTx.map(t => [t.date, t.description, t.category, t.type, t.amount, t.status, t.reported ? 'Sudah' : 'Belum']),
-                'transaksi-' + year)}><Clipboard size={16} /> XLSX</button>
-            </div>
-          </div>
-          <SearchBox value={query} onChange={setQuery} placeholder="Cari uraian, kategori, vendor..." />
-          <PeriodFilter from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
-          <TxTable rows={filteredTx} onEdit={id => startEdit('transaction', id)}
-            onDelete={id => removeItem('transaction', id)} onToggleReported={markTxReported}
-            canEdit={canEdit} documents={data.documents} />
-        </section>
+        <TransaksiPage
+          rows={filteredTx} year={year} pdfMeta={pdfMeta}
+          query={query} onQuery={setQuery}
+          dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo}
+          canEdit={canEdit} documents={data.documents}
+          onEdit={id => startEdit('transaction', id)} onDelete={id => removeItem('transaction', id)}
+          onToggleReported={markTxReported}
+          onAdd={() => { setForm({ type: 'expense' }); setEditKind(null); setEditId(null); setShow(true) }}
+        />
       )
 
-      case 'BKU': {
-        const rows = bkuSort.sorted
-        return (
-          <section className="panel animate-in">
-            <div className="panel-head">
-              <div><h3>Buku Kas Umum (rekap internal)</h3><p>Dihitung langsung dari transaksi posted agar tidak ada duplikasi pencatatan.</p></div>
-              <div className="actions">
-                <button className="btn ghost" onClick={() => exportCsv(
-                  rows.map(r => ({ tanggal: r[0], uraian: r[1], penerimaan: r[2], pengeluaran: r[3], saldo: r[4] })),
-                  'bku-' + year)}><Download size={16} /> CSV</button>
-                <button className="btn ghost" onClick={() => exportPdf(
-                  'Buku Kas Umum ' + year,
-                  ['Tanggal', 'Uraian', 'Penerimaan', 'Pengeluaran', 'Saldo'],
-                  rows.map(r => [r[0], r[1], idr(r[2]), idr(r[3]), idr(r[4])]),
-                  'bku-' + year, pdfMeta)}><FileText size={16} /> PDF</button>
-                <button className="btn ghost" onClick={() => exportXlsx(
-                  'BKU ' + year,
-                  ['Tanggal', 'Uraian', 'Penerimaan', 'Pengeluaran', 'Saldo'],
-                  rows, 'bku-' + year)}><Clipboard size={16} /> XLSX</button>
-              </div>
-            </div>
-            <PeriodFilter from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>{bkuSort.th('0', 'Tanggal')}{bkuSort.th('1', 'Uraian')}{bkuSort.th('2', 'Penerimaan', 'money rule-left')}
-                    {bkuSort.th('3', 'Pengeluaran', 'money')}{bkuSort.th('4', 'Saldo', 'money')}</tr>
-                </thead>
-                <tbody>
-                  {rows.filter(r => r[1] !== 'Saldo awal').map((r, i) => (
-                    <tr key={i}>
-                      <td>{r[0]}</td><td>{r[1]}</td>
-                      <td className="money rule-left">{r[2] ? idr(r[2]) : '—'}</td>
-                      <td className="money">{r[3] ? idr(r[3]) : '—'}</td>
-                      <td className="money"><b>{idr(r[4])}</b></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!posted.length && <Empty text="Belum ada transaksi posted." />}
-            </div>
-            <div className="balance-box"><span>Saldo akhir</span><b>{idr(current)}</b></div>
-          </section>
-        )
-      }
+      case 'BKU': return (
+        <BkuPage
+          sort={bkuSort} year={year} pdfMeta={pdfMeta}
+          dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo}
+          postedCount={posted.length} current={current}
+        />
+      )
 
       case 'Pencairan': return (
         <section className="panel animate-in">
