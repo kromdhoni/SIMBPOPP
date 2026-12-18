@@ -1,5 +1,7 @@
 # SIMBOPP YPM
 
+![Deploy](https://github.com/kromdhoni/SIMBPOPP/actions/workflows/deploy.yml/badge.svg)
+
 Sistem Informasi Manajemen BPOPP untuk SMK YPM 14 Sumobito. Aplikasi ini merupakan alat administrasi internal dan bukan pengganti aplikasi resmi BPOPP Pemerintah Provinsi Jawa Timur.
 
 ## Status saat ini
@@ -41,6 +43,8 @@ firebase use --add
 firebase deploy --only hosting
 ```
 Alamat akan berbentuk `https://PROJECT_ID.web.app`. Deployment hanya dilakukan setelah pemeriksaan keamanan dan persetujuan sekolah.
+
+**Sejak Desember 2026 deployment otomatis**: setiap push ke `main` di GitHub menjalankan gerbang (TypeScript, Vitest, production build) lalu deploy ke Firebase Hosting lewat GitHub Actions (`.github/workflows/deploy.yml`). Membutuhkan secret `FIREBASE_TOKEN` di repository (GitHub → Settings → Secrets and variables → Actions). Deploy manual `npm run deploy` tetap tersedia.
 
 ## Struktur
 - `src/App.tsx`: halaman dan alur UI MVP.

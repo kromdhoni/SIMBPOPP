@@ -26,23 +26,19 @@ This guide will help you get started with your SIMBPOPP YPM application.
 ## 🔐 Authentication
 
 ### First Time Login:
-1. Visit http://localhost:5173
-2. You'll see the authentication screen
-3. Choose one option:
+1. Visit http://localhost:5173 (atau live: https://simbpopp-ypm.web.app)
+2. You'll see the login screen
+3. **Tidak ada pendaftaran mandiri di aplikasi** — akun dibuat oleh admin sekolah:
+   Firebase Console → proyek `simbpopp-ypm` → Authentication → Users → **Add user**
+   (email + kata sandi kuat), lalu pastikan dokumen `users/{uid}` berisi
+   `schoolId: "smk-ypm14-sumobito"` dan role yang disetujui. Panduan lengkap:
+   `DELIVERABLES/AUDIT_AKUN_FIREBASE.md`.
+4. Login dengan akun yang diberikan admin
 
-**Option A: Login as Operator**
-- Email: `operator@sekolah.id`
-- Password: `password123`
-- Role: Operator (can input data, view reports)
-
-**Option B: Register as Bendahara**
-- Email: `bendahara@sekolah.id` (or your email)
-- Password: `password123` (or your password)
-- Role: Bendahara (can manage RKAS, transactions)
-
-**Option C: Login with Google**
-- Click the Google button
-- Follow the OAuth flow
+> ⚠️ Catatan historis (diverifikasi 2026-12-19): kredensial uji yang dulu tercantum
+> di dokumen ini (`operator@sekolah.id`, `bendahara@sekolah.id`, `password123`)
+> **tidak ada** di proyek Firebase live — sudah dihapus dari panduan agar tidak
+> menyesatkan. Tombol login Google juga tidak tersedia di layar login saat ini.
 
 ### After Login:
 - You'll be redirected to your dashboard based on role
@@ -149,8 +145,8 @@ This guide will help you get started with your SIMBPOPP YPM application.
 ### Common Issues:
 
 **Q: Lupa password?** 
-- Use fitur "Forgot Password" di halaman login
-- Atau reset dari Settings panel
+- Layar login aplikasi TIDAK punya fitur "Lupa sandi" (dulu dijanjikan dokumen ini, tidak pernah dibangun).
+- Solusi: admin sekolah reset lewat Firebase Console → Authentication → Users → pilih user → reset password; atau skrip Admin SDK (`sendPasswordResetEmail`).
 
 **Q: Data tidak muncul?**
 - Cek tahun anggaran di Settings

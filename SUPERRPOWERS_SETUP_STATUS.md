@@ -1,5 +1,15 @@
 # SIMBPOPP YPM - SUPER POWERS SETUP STATUS
 
+> **⚠️ DOKUMENTASI HISTORIS (Desember 2026) — sebagian klaim tidak lagi akurat.**
+> Koreksi terverifikasi (2026-12-19):
+> 1. **Tidak ada UI register** di aplikasi — hanya layar login. Fungsi `register()` ada di kode tetapi tidak ditampilkan; kebijakan pendaftaran publik menunggu keputusan (lihat `DELIVERABLES/AUDIT_AKUN_FIREBASE.md` langkah 2).
+> 2. **Kredensial uji `operator@sekolah.id` / `bendahara@sekolah.id` + `password123` TIDAK ADA** di proyek Firebase live `simbpopp-ypm` (diverifikasi lewat percobaan login 2026-12-19 — ditolak). Jangan dijanjikan ke pengguna.
+> 3. Aplikasi **sudah direfaktor** Desember 2026: struktur modular `src/pages/`, `src/components/`, `src/lib/` — lihat riwayat git dan `docs/superpowers/specs/2026-12-18-refactor-app-tsx-design.md`.
+> 4. Data tetap **localStorage** (mode demo); Firebase Auth terhubung. Data historis TA 2026 tersedia di `Documents\BPOPP SMK\cadangan-simbopp-2026.json` (restore via Pengaturan).
+> 5. Desain modul pelaporan BPOPP terbaru: `docs/superpowers/specs/2026-12-18-desain-modul-bpopp-laporan.md`.
+>
+> Sisanya dipertahankan sebagai catatan historis setup awal.
+
 ## ✅ PROJECT SUCCESSFULLY SETUP WITH SUPER POWERS
 
 ### Installation Complete
