@@ -11,9 +11,9 @@ web
 Personel administrasi SMK YPM 14 Sumobito yang mengelola keuangan bantuan BPOPP Jawa Timur:
 
 - **Operator** — petugas input harian: transaksi, nota/kuitansi, inventaris.
-- **Bendahara** — verifying dan mem-posting transaksi, memantau arus kas dan pencairan.
+- **Bendahara** — memverifikasi dan mem-posting transaksi, memantau arus kas dan pencairan.
 - **Kepala Sekolah** — meninjau realisasi dan laporan; tanpa hak mengubah data.
-- **Administrator** — pengelola aplikasi: year anggaran, saldo awal, akun pengguna, reset data.
+- **Administrator** — pengelola aplikasi: tahun anggaran, saldo awal, akun pengguna, reset data.
 
 Semua pengguna berada di lingkungan sekolah: satu perangkat atau beberapa perangkat dengan koneksi internet, sering diakses dari laptop dan HP, pada jam sibuk administrasi di akhir bulan. Mereka bukan pengguna profesional desain; mereka perlu catatan yang jelas dan cepat, bukan antarmuka yang mencolok.
 
@@ -25,12 +25,12 @@ Success means: petugas dapat mencatat transaksi dan langsung melihat dampaknya p
 
 ## Positioning
 
-Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BPOPP Pemerintah Provinsi Jawa Timur. Rekap internal untuk keperluan sekolah; format pelaporan resmi mengikuti juknis BPOPP yang berlaku danAdjustments dilakukan manual.
+Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BPOPP Pemerintah Provinsi Jawa Timur. Rekap internal untuk keperluan sekolah; format pelaporan resmi mengikuti juknis BPOPP yang berlaku; penyesuaian dilakukan manual.
 
 ## Operating Context
 
-- Dataicians breakdown dan pelaporan keuangan sekolah dilakukan di akhir bulan, ketika banyak transaksi need direkap sekaligus.
-- Pen penggunaahn saat ini tersimpan di localStorage browser (mode demo). Sinkronisasi multi-user via Cloud Firestore belum diaktifkan.
+- Rekap breakdown dan pelaporan keuangan sekolah dilakukan di akhir bulan, ketika banyak transaksi perlu direkap sekaligus.
+- Data pengguna saat ini tersimpan di localStorage browser (mode demo). Sinkronisasi multi-user via Cloud Firestore belum diaktifkan.
 - Bukti transaksi berupa PDF/JPG/PNG berupa nota atau kuitansi, diunggah sebagai arsip digital.
 - Operator dan bendahara berada di lokasi yang sama, namun dapat menggunakan perangkat berbeda; role switch di aplikasi saat ini hanya simulasi tampilan, bukan kontrol keamanan produksi.
 - Formalitas dokumen resmi BPOPP mengikat format BKU, komponen RKAS, dan LPJ — UI harus terlihat kredibel dan tidak seperti aplikasi mainan.
@@ -59,14 +59,14 @@ Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BP
 
 ## Evidence on Hand
 
-- Logo: `public/logo.png` (512×512) dan `public/icon-192.png` (192×192),源自 file asli `Logo Pendidikan dan Keuangan BPOPP YPM.png` (1254×1254).
+- Logo: `public/logo.png` (512×512) dan `public/icon-192.png` (192×192), dari file asli `Logo Pendidikan dan Keuangan BPOPP YPM.png` (1254×1254).
 - Data aplikasi saat ini kosong (tanpa transaksi, RKAS, atau inventaris) — tidak ada data contoh nyata yang boleh dipakai sebagai referensi.
 - Aplikasi sudah live di `https://simbpopp-ypm.web.app` dengan satu akun admin terverifikasi (`kromdhoni10@gmail.com`).
 - README dan FIREBASE_SETUP.md di repo_menu mendokumentasikan batas MVP dan status integrasi Firebase.
 
 ## Product Principles
 
-1. **C-scan before act** — petugas harus bisa melihat posisi Anggaran hari ini dalam satu layar, lalu langsung acted on.
+1. **C-scan before act** — petugas harus bisa melihat posisi Anggaran hari ini dalam satu layar, lalu langsung ditindaklanjuti.
 2. **Satu sumber kebenaran** — angka di dashboard, BKU, dan laporan berasal dari transaksi yang sama; jangan pernah tampil dua angka berbeda untuk hal yang sama.
 3. **Jejak audit tanpa friksi** — setiap perubahan tercatat otomatis, tetapi pencatatan tidak boleh terasa seperti paperwork.
 4. **Formalitas yang hangat** — tampil kredibel seperti dokumen resmi, namun tenang dan jelas seperti iOS Settings.
@@ -74,4 +74,4 @@ Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BP
 
 ## Accessibility & Inclusion
 
-Pengguna akhir adalah staf sekolah dengan perangkat varying, termasuk HP dan koneksi lambat. Prioritaskan: kontras teks yang memenuhi WCAG AA pada latar burgundy dan putih, target sentuh minimal 44×44 px pada perangkat sentuh, tabel keuangan yang tetap terbaca saat di-zoom, dan navigasi yang berfungsi penuh tanpa hover.
+Pengguna akhir adalah staf sekolah dengan perangkat beragam, termasuk HP dan koneksi lambat. Prioritaskan: kontras teks yang memenuhi WCAG AA pada latar burgundy dan putih, target sentuh minimal 44×44 px pada perangkat sentuh, tabel keuangan yang tetap terbaca saat di-zoom, dan navigasi yang berfungsi penuh tanpa hover.
