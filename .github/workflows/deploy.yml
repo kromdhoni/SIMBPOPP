@@ -1,0 +1,45 @@
+name: Deploy
+
+# Auto-deploy: setiap push ke main (atau manual via workflow_dispatch)
+# → gerbang mutu → deploy Firebase Hosting.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Jangan jalankan dua deploy produksi sekaligus; yang baru mengantri.
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+jobs:
+  gate-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Gerbang mutu — deploy hanya jika semuanya hijau (kebijakan user:
+      # "Setiap fase wajib melewati pemeriksaan TypeScript, Vitest, dan production build").
+      - name: Gate — TypeScript
+        run: npx tsc -b --pretty false
+
+      - name: Gate — Vitest
+        run: npx vitest run
+
+      - name: Gate — production build
+        run: npm run build
+
+      - name: Deploy ke Firebase Hosting
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: npx firebase deploy --only hosting --non-interactive --project simbpopp-ypm
