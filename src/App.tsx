@@ -422,7 +422,10 @@ function App() {
   }, [data.disbursements, seenStages])
   const acknowledgeStage = (d: Disbursement) => setSeenStages(s => ({ ...s, [d.id]: d.status }))
 
-  /* ----- pengurutan kolom tabel (klik header untuk sort) ----- */
+  /* ----- pengurutan kolom tabel (klik header untuk sort) -----
+     Hook sort sengaja TETAP di App (bukan di komponen halaman) agar posisi sort
+     bertahan lintas navigasi — hasil { sorted, th } diteruskan sebagai props ke
+     halaman. Jangan dipindah ke page (lihat spec refactor: keputusan struktur #1). ----- */
   const rkasSort = useSortable(filteredBudgets, 'code', (b: BudgetItem, k) =>
     k === 'pagu' ? b.volume * b.unitPrice
       : k === 'realisasi' ? realizationOf(b.id)
