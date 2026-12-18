@@ -40,7 +40,7 @@ Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BP
 **Fungsi yang tersedia (MVP, 10 halaman):** Dashboard (statistik, grafik arus kas bulanan, ringkasan realisasi), RKAS, Transaksi (pencarian + ekspor CSV), BKU (rekap + ekspor CSV), Pencairan, Pengadaan & Inventaris, Arsip Digital (unggah maks. 10 MB), Laporan (realisasi per komponen), Audit Trail (append-only), Pengaturan (tahun anggaran, saldo awal, simulasi role, reset data). Plus halaman login.
 
 **Batasan teknis yang harus dipertahankan:**
-- React 19 + Vite 6 + TypeScript, satu file `src/App.tsx` sebagai entry UI, CSS global di `src/styles.css`.
+- React 19 + Vite 6 + TypeScript; `src/App.tsx` sebagai entry & pemilik state, halaman di `src/pages/`, komponen di `src/components/`, helper di `src/lib/`; CSS global di `src/styles.css`.
 - Firebase Auth (email/password) sudah terhubung; data masih localStorage.
 - Tanpa backend; tidak boleh menambah dependensi berat atau memindahkan state ke layanan baru dalam pekerjaan desain ini.
 - Format Rupiah tanpa desimal; input numerik diparse aman (tidak boleh negatif).

@@ -1,22 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  LayoutDashboard, Wallet, BookOpen, Receipt, Package, FolderOpen, FileBarChart, History,
-  Settings, LogOut, Plus, Search, Download, Trash2, ArrowDownToLine, ArrowUpFromLine, Menu,
-  ShieldCheck, Building2, AlertTriangle, Boxes, ChevronRight, Check, Clipboard, FileText,
-  Paperclip, Link2, Link2Off, Calendar, Filter, Undo2, Pencil, Save, RotateCcw,
-  Database, Upload, CheckCircle2, X,
-} from 'lucide-react'
+import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
 import type { AppData, Role, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, SETTINGS_KEY, type AppSettings } from './lib/settings'
-import { exportPdf, exportXlsx, exportCsv, dateInRange, buildBkuRows, type PdfMeta } from './lib/exports'
+import { dateInRange, buildBkuRows, type PdfMeta } from './lib/exports'
 import { loadSeen, saveSeen } from './lib/seenStages'
-import { roles, DISB_STATUSES } from './lib/constants'
+import { roles } from './lib/constants'
 import { nav, bottomNav } from './components/nav'
-import { Field, Empty, PeriodFilter, SearchBox, useSortable, DocPicker, RampMeter } from './components/ui'
+import { useSortable } from './components/ui'
 import { LoginScreen } from './components/LoginScreen'
 import { TxTable } from './components/TxTable'
+import { EntityModal } from './components/EntityModal'
 import { DashboardPage } from './pages/DashboardPage'
 import { RkasPage } from './pages/RkasPage'
 import { TransaksiPage } from './pages/TransaksiPage'
@@ -545,12 +540,6 @@ function App() {
     if (page === 'Arsip Digital') { setForm({}); setEditKind(null); setEditId(null); setShow(true) }
   }
   const hasPrimaryAction = ['RKAS', 'Transaksi', 'Pencairan', 'Pengadaan & Inventaris', 'Arsip Digital'].includes(page)
-  const bottomNav: { name: Page; icon: any }[] = [
-    { name: 'Dashboard', icon: LayoutDashboard },
-    { name: 'Transaksi', icon: Receipt },
-    { name: 'BKU', icon: Wallet },
-    { name: 'Laporan', icon: FileBarChart },
-  ]
 
   const content = () => {
     switch (page) {
@@ -745,177 +734,18 @@ function App() {
       )}
 
       {show && (
-        <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setShow(false); cancelEdit() } }}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label={addLabel}>
-            <div className="modal-head">
-              <h2>{addLabel}</h2>
-              <button className="icon-btn" aria-label="Tutup" onClick={() => { setShow(false); cancelEdit() }}>×</button>
-            </div>
-
-            {page === 'RKAS' && (
-              <>
-                <Field label="Kode" value={editKind === 'budget' ? (editItem as BudgetItem).code : (form.code || '')}
-                  onChange={v => set('code', v)} />
-                <Field label="Komponen" value={editKind === 'budget' ? (editItem as BudgetItem).component : (form.component || '')}
-                  onChange={v => set('component', v)} />
-                <Field label="Uraian kegiatan/barang"
-                  value={editKind === 'budget' ? (editItem as BudgetItem).description : (form.description || '')}
-                  onChange={v => set('description', v)} />
-                <div className="form-row">
-                  <Field label="Volume" type="number"
-                    value={editKind === 'budget' ? String((editItem as BudgetItem).volume) : (form.volume || '1')}
-                    onChange={v => set('volume', v)} />
-                  <Field label="Satuan"
-                    value={editKind === 'budget' ? (editItem as BudgetItem).unit : (form.unit || 'unit')}
-                    onChange={v => set('unit', v)} />
-                </div>
-                <Field label="Harga satuan (Rp)" type="number"
-                  value={editKind === 'budget' ? String((editItem as BudgetItem).unitPrice) : (form.unitPrice || '')}
-                  onChange={v => set('unitPrice', v)} />
-                <button className="btn primary full" onClick={editKind === 'budget' ? saveEdit : addBudget}>
-                  {editKind === 'budget' ? 'Simpan perubahan' : 'Simpan RKAS'}
-                </button>
-                {editKind === 'budget' && <button className="btn ghost full" onClick={cancelEdit}>Batal</button>}
-              </>
-            )}
-
-            {page === 'Transaksi' && (
-              <>
-                <label>Jenis transaksi</label>
-                <select value={editKind === 'transaction' ? (editItem as Transaction).type : (form.type || 'expense')}
-                  onChange={e => set('type', e.target.value)}>
-                  <option value="expense">Pengeluaran</option>
-                  <option value="income">Penerimaan</option>
-                </select>
-                <Field label="Tanggal" type="date"
-                  value={editKind === 'transaction' ? (editItem as Transaction).date : (form.date || today())}
-                  onChange={v => set('date', v)} />
-                <Field label="Uraian"
-                  value={editKind === 'transaction' ? (editItem as Transaction).description : (form.description || '')}
-                  onChange={v => set('description', v)} />
-                <Field label="Kategori"
-                  value={editKind === 'transaction' ? (editItem as Transaction).category : (form.category || '')}
-                  onChange={v => set('category', v)} />
-                <label>Komponen RKAS (opsional)</label>
-                <select value={editKind === 'transaction' ? ((editItem as Transaction).budgetId || '') : (form.budgetId || '')}
-                  onChange={e => set('budgetId', e.target.value)}>
-                  <option value="">— Tidak terkait komponen —</option>
-                  {budgetsThisYear.map(b => <option key={b.id} value={b.id}>{b.code} · {b.description}</option>)}
-                </select>
-                <Field label="Nominal (Rp)" type="number"
-                  value={editKind === 'transaction' ? String((editItem as Transaction).amount) : (form.amount || '')}
-                  onChange={v => set('amount', v)} />
-                <Field label="Vendor/penerima"
-                  value={editKind === 'transaction' ? ((editItem as Transaction).vendor || '') : (form.vendor || '')}
-                  onChange={v => set('vendor', v)} />
-                <Field label="Metode pembayaran"
-                  value={editKind === 'transaction' ? (editItem as Transaction).method : (form.method || 'Transfer')}
-                  onChange={v => set('method', v)} />
-                <Field label="Nomor bukti"
-                  value={editKind === 'transaction' ? ((editItem as Transaction).receiptNo || '') : (form.receiptNo || '')}
-                  onChange={v => set('receiptNo', v)} />
-                <label>Lampiran dokumen bukti</label>
-                <DocPicker documents={data.documents} selected={selectedDocIds} onToggle={toggleFormDoc} />
-                <button className="btn primary full" onClick={editKind === 'transaction' ? saveEdit : addTx}>
-                  {editKind === 'transaction' ? 'Simpan perubahan' : 'Simpan transaksi'}
-                </button>
-                {editKind === 'transaction' && <button className="btn ghost full" onClick={cancelEdit}>Batal</button>}
-              </>
-            )}
-
-            {page === 'Pencairan' && (
-              <>
-                <Field label="Tahap pencairan"
-                  value={editKind === 'disbursement' ? (editItem as Disbursement).stage : (form.stage || '')}
-                  onChange={v => set('stage', v)} placeholder="Contoh: Tahap I" />
-                <label>Komponen RKAS tujuan dana</label>
-                <select value={editKind === 'disbursement' ? ((editItem as Disbursement).budgetId || '') : (form.budgetId || '')}
-                  onChange={e => {
-                    const id = e.target.value
-                    const b = budgetsThisYear.find(x => x.id === id)
-                    set('budgetId', id)
-                    set('component', b ? b.description : '')
-                  }}>
-                  <option value="">— Tidak ditentukan —</option>
-                  {budgetsThisYear.map(b => (
-                    <option key={b.id} value={b.id}>{b.code} · {b.description} · {idr(b.volume * b.unitPrice)}</option>
-                  ))}
-                </select>
-                <Field label="Tanggal pengajuan" type="date"
-                  value={editKind === 'disbursement' ? (editItem as Disbursement).appliedDate : (form.appliedDate || today())}
-                  onChange={v => set('appliedDate', v)} />
-                <Field label="Tanggal pencairan (jika sudah)" type="date"
-                  value={editKind === 'disbursement' ? ((editItem as Disbursement).paidDate || '') : (form.paidDate || '')}
-                  onChange={v => set('paidDate', v)} />
-                <Field label="Nominal (Rp)" type="number"
-                  value={editKind === 'disbursement' ? String((editItem as Disbursement).amount) : (form.amount || '')}
-                  onChange={v => set('amount', v)} />
-                <label>Status</label>
-                <select value={editKind === 'disbursement' ? (editItem as Disbursement).status : (form.status || 'direncanakan')}
-                  onChange={e => set('status', e.target.value)}>
-                  {DISB_STATUSES.map(s => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-                <Field label="Catatan"
-                  value={editKind === 'disbursement' ? ((editItem as Disbursement).note || '') : (form.note || '')}
-                  onChange={v => set('note', v)} />
-                <button className="btn primary full" onClick={editKind === 'disbursement' ? saveEdit : addDisbursement}>
-                  {editKind === 'disbursement' ? 'Simpan perubahan' : 'Simpan pencairan'}
-                </button>
-                {editKind === 'disbursement' && <button className="btn ghost full" onClick={cancelEdit}>Batal</button>}
-              </>
-            )}
-
-            {page === 'Pengadaan & Inventaris' && (
-              <>
-                <Field label="Kode inventaris"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).code : (form.code || '')}
-                  onChange={v => set('code', v)} />
-                <Field label="Nama barang"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).name : (form.name || '')}
-                  onChange={v => set('name', v)} />
-                <Field label="Spesifikasi"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).specification : (form.specification || '')}
-                  onChange={v => set('specification', v)} />
-                <Field label="Tanggal perolehan" type="date"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).acquiredDate : (form.acquiredDate || today())}
-                  onChange={v => set('acquiredDate', v)} />
-                <Field label="Nilai perolehan (Rp)" type="number"
-                  value={editKind === 'inventory' ? String((editItem as InventoryItem).value) : (form.value || '')}
-                  onChange={v => set('value', v)} />
-                <Field label="Sumber dana"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).source : (form.source || 'BPOPP')}
-                  onChange={v => set('source', v)} />
-                <Field label="Lokasi"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).location : (form.location || '')}
-                  onChange={v => set('location', v)} />
-                <Field label="Penanggung jawab"
-                  value={editKind === 'inventory' ? (editItem as InventoryItem).person : (form.person || '')}
-                  onChange={v => set('person', v)} />
-                <button className="btn primary full" onClick={editKind === 'inventory' ? saveEdit : addInventory}>
-                  {editKind === 'inventory' ? 'Simpan perubahan' : 'Simpan inventaris'}
-                </button>
-                {editKind === 'inventory' && <button className="btn ghost full" onClick={cancelEdit}>Batal</button>}
-              </>
-            )}
-
-            {page === 'Arsip Digital' && (
-              <>
-                <Field label="Nama dokumen" value={form.name || ''} onChange={v => set('name', v)} />
-                <Field label="Kategori" value={form.category || 'Nota/Kuitansi'} onChange={v => set('category', v)} />
-                <Field label="Tanggal" type="date" value={form.date || today()} onChange={v => set('date', v)} />
-                <label>Hubungkan ke transaksi (opsional)</label>
-                <select value={form.relatedId || ''} onChange={e => set('relatedId', e.target.value)}>
-                  <option value="">— Tidak ada —</option>
-                  {tx.map(t => <option key={t.id} value={t.id}>{t.date} · {t.description}</option>)}
-                </select>
-                <label>Pilih file (PDF/JPG/PNG, maks 10 MB)</label>
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => addDocument(e.target.files?.[0])} />
-              </>
-            )}
-          </div>
-        </div>
+        <EntityModal
+          page={page} title={addLabel}
+          editKind={editKind} editItem={editItem}
+          form={form} onField={set}
+          selectedDocIds={selectedDocIds} onToggleFormDoc={toggleFormDoc}
+          budgets={budgetsThisYear} documents={data.documents} tx={tx}
+          onSaveEdit={saveEdit} onAddBudget={addBudget} onAddTransaction={addTx}
+          onAddDisbursement={addDisbursement} onAddInventory={addInventory}
+          onAddDocument={addDocument}
+          onCancel={cancelEdit}
+          onClose={() => { setShow(false); cancelEdit() }}
+        />
       )}
     </div>
   )
