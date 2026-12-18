@@ -8,3 +8,5 @@ export interface InventoryItem { id:string; code:string; name:string; specificat
 export interface DocumentItem { id:string; name:string; category:string; date:string; relatedId?:string; fileName:string; dataUrl?:string }
 export interface AuditItem { id:string; at:string; actor:string; role:string; action:string; entity:string; detail:string }
 export interface AppData { budgets:BudgetItem[]; transactions:Transaction[]; disbursements:Disbursement[]; inventory:InventoryItem[]; documents:DocumentItem[]; audit:AuditItem[]; openingBalance:number }
+export type Page = 'Dashboard' | 'RKAS' | 'Transaksi' | 'BKU' | 'Pencairan' | 'Pengadaan & Inventaris' | 'Arsip Digital' | 'Laporan' | 'Audit Trail' | 'Pengaturan'
+export type EditKind = 'budget' | 'transaction' | 'disbursement' | 'inventory'

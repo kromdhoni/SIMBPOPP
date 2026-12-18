@@ -1,0 +1,26 @@
+import {
+  LayoutDashboard, Wallet, BookOpen, Receipt, Package, FolderOpen, FileBarChart, History,
+  Settings, ArrowDownToLine,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { Page } from '../types'
+
+export const nav: { name: Page; icon: LucideIcon }[] = [
+  { name: 'Dashboard', icon: LayoutDashboard },
+  { name: 'RKAS', icon: BookOpen },
+  { name: 'Transaksi', icon: Receipt },
+  { name: 'BKU', icon: Wallet },
+  { name: 'Pencairan', icon: ArrowDownToLine },
+  { name: 'Pengadaan & Inventaris', icon: Package },
+  { name: 'Arsip Digital', icon: FolderOpen },
+  { name: 'Laporan', icon: FileBarChart },
+  { name: 'Audit Trail', icon: History },
+  { name: 'Pengaturan', icon: Settings },
+]
+
+export const bottomNav: { name: Page; icon: LucideIcon }[] = [
+  { name: 'Dashboard', icon: LayoutDashboard },
+  { name: 'Transaksi', icon: Receipt },
+  { name: 'BKU', icon: Wallet },
+  { name: 'Laporan', icon: FileBarChart },
+]

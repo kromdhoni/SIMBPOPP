@@ -6,38 +6,16 @@ import {
   Paperclip, Link2, Link2Off, Calendar, Filter, Undo2, Pencil, Save, RotateCcw,
   Database, Upload, CheckCircle2, X,
 } from 'lucide-react'
-import type { AppData, Role, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem } from './types'
+import type { AppData, Role, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, SETTINGS_KEY, type AppSettings } from './lib/settings'
+import { exportPdf, exportXlsx, exportCsv, dateInRange, buildBkuRows, type PdfMeta } from './lib/exports'
+import { loadSeen, saveSeen } from './lib/seenStages'
+import { roles, DISB_STATUSES } from './lib/constants'
+import { nav, bottomNav } from './components/nav'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
-
-type Page =
-  | 'Dashboard' | 'RKAS' | 'Transaksi' | 'BKU' | 'Pencairan'
-  | 'Pengadaan & Inventaris' | 'Arsip Digital' | 'Laporan' | 'Audit Trail' | 'Pengaturan'
-
-type EditKind = 'budget' | 'transaction' | 'disbursement' | 'inventory'
-
-const nav: { name: Page; icon: any }[] = [
-  { name: 'Dashboard', icon: LayoutDashboard },
-  { name: 'RKAS', icon: BookOpen },
-  { name: 'Transaksi', icon: Receipt },
-  { name: 'BKU', icon: Wallet },
-  { name: 'Pencairan', icon: ArrowDownToLine },
-  { name: 'Pengadaan & Inventaris', icon: Package },
-  { name: 'Arsip Digital', icon: FolderOpen },
-  { name: 'Laporan', icon: FileBarChart },
-  { name: 'Audit Trail', icon: History },
-  { name: 'Pengaturan', icon: Settings },
-]
-
-const roles: Record<Role, string> = {
-  admin: 'Administrator',
-  operator: 'Operator',
-  bendahara: 'Bendahara',
-  kepala_sekolah: 'Kepala Sekolah',
-}
 
 const blank: AppData = {
   openingBalance: 0,
@@ -49,85 +27,8 @@ const blank: AppData = {
   audit: [],
 }
 
-const BURGUNDY_RGB: [number, number, number] = [110, 17, 34]
-
-/* Alur status pencairan — dipakai form modal dan dropdown cepat di tabel. */
-const DISB_STATUSES = ['direncanakan', 'diajukan', 'diproses', 'dicairkan', 'perlu tindak lanjut']
-
 // Grafik dimuat terpisah agar halaman lain tidak ikut menanggung bobot recharts.
 const CashFlowChart = lazy(() => import('./components/CashFlowChart'))
-
-/* ==========================================================================
-   PENCATATAN & EKSPOR
-   jsPDF dan XLSX dimuat secara dinamis (lazy) hanya ketika tombol export
-   ditekan — sehingga halaman tetap ringan saat dibuka.
-   ========================================================================== */
-
-type PdfMeta = { schoolName?: string; appName?: string; signatories?: string[] }
-
-const exportPdf = async (
-  title: string, headers: string[], rows: any[][], fileName: string, meta?: PdfMeta,
-) => {
-  const { default: jsPDF } = await import('jspdf')
-  const { autoTable } = await import('jspdf-autotable')
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-  const pageW = doc.internal.pageSize.getWidth()
-  const pageH = doc.internal.pageSize.getHeight()
-  doc.setFontSize(16)
-  doc.text(title, 14, 15)
-  doc.setFontSize(9)
-  doc.text((meta?.appName || 'SIMBOPP YPM') + ' · ' + (meta?.schoolName || 'SMK YPM 14 Sumobito') + ' · ' + today(), 14, 22)
-  autoTable(doc, {
-    startY: 28,
-    head: [headers],
-    body: rows,
-    theme: 'grid',
-    headStyles: { fillColor: BURGUNDY_RGB, textColor: 255, fontStyle: 'bold' },
-    styles: { fontSize: 7, cellPadding: 3 },
-    margin: { top: 28, bottom: meta?.signatories?.length ? 34 : 16 },
-  })
-  const pages = doc.getNumberOfPages()
-  for (let i = 1; i <= pages; i++) {
-    doc.setPage(i)
-    doc.setFontSize(7)
-    doc.text('Halaman ' + i + ' dari ' + pages, pageW - 14, pageH - 6, { align: 'right' })
-    if (meta?.signatories?.length) {
-      doc.setFontSize(8)
-      meta.signatories.forEach((line, idx) => {
-        if (line) doc.text(line, 14, pageH - 22 + idx * 6)
-      })
-    }
-  }
-  doc.save(fileName + '.pdf')
-}
-
-const exportXlsx = async (title: string, headers: string[], rows: any[][], fileName: string) => {
-  const XLSX = await import('xlsx')
-  const wb = XLSX.utils.book_new()
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows])
-  XLSX.utils.book_append_sheet(wb, ws, title.slice(0, 31))
-  XLSX.writeFile(wb, fileName + '.xlsx')
-}
-
-const exportCsv = (rows: any[], name: string) => {
-  if (!rows.length) {
-    alert('Tidak ada data untuk diekspor.')
-    return
-  }
-  const cols = Object.keys(rows[0])
-  const csv = [cols.join(';'), ...rows.map(r => cols.map(c => JSON.stringify(r[c] ?? '')).join(';'))].join('\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
-  a.download = name + '.csv'
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
-
-const dateInRange = (d: string, from?: string, to?: string) => {
-  if (from && d < from) return false
-  if (to && d > to) return false
-  return true
-}
 
 /* ==========================================================================
    RAMP NADA SEBELAS TINGKAT (raise dari ZONE-SHEETS)
@@ -162,18 +63,6 @@ function RampMeter({ pct, label, style }: { pct: number; label?: string; style?:
       )}
     </div>
   )
-}
-
-/* ==========================================================================
-   PENANDA STATUS PENCAIRAN YANG BERUBAH (raise dari GATE-BOARD)
-   ========================================================================== */
-
-const SEEN_KEY = 'simbopp-ypm-seen-stages-v1'
-const loadSeen = (): Record<string, string> => {
-  try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') } catch { return {} }
-}
-const saveSeen = (v: Record<string, string>) => {
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)) } catch { /* abaikan */ }
 }
 
 /* ==========================================================================
@@ -733,20 +622,6 @@ function App() {
   }, [data.disbursements, seenStages])
   const acknowledgeStage = (d: Disbursement) => setSeenStages(s => ({ ...s, [d.id]: d.status }))
 
-  /* ----- baris rekap BKU ----- */
-  const bkuRows = (): [string, string, number, number, number][] => {
-    let s = data.openingBalance
-    const rows: [string, string, number, number, number][] = [['', 'Saldo awal', 0, 0, data.openingBalance]]
-    ;[...posted]
-      .filter(t => dateInRange(t.date, dateFrom, dateTo))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .forEach(t => {
-        s += t.type === 'income' ? t.amount : -t.amount
-        rows.push([t.date, t.description, t.type === 'income' ? t.amount : 0, t.type === 'expense' ? t.amount : 0, s])
-      })
-    return rows
-  }
-
   /* ----- pengurutan kolom tabel (klik header untuk sort) ----- */
   const rkasSort = useSortable(filteredBudgets, 'code', (b: BudgetItem, k) =>
     k === 'pagu' ? b.volume * b.unitPrice
@@ -754,7 +629,7 @@ function App() {
       : k === 'sisa' ? b.volume * b.unitPrice - realizationOf(b.id)
       : k === 'pct' ? (b.volume * b.unitPrice ? realizationOf(b.id) / (b.volume * b.unitPrice) : 0)
       : (b as any)[k], 1)
-  const bkuSort = useSortable(bkuRows(), '0', (r, k) => r[Number(k) as 0 | 1 | 2 | 3 | 4], 1)
+  const bkuSort = useSortable(buildBkuRows(data.openingBalance, posted, dateFrom, dateTo), '0', (r, k) => r[Number(k) as 0 | 1 | 2 | 3 | 4], 1)
   const disbSort = useSortable(filteredDisb, 'appliedDate')
   const invSort = useSortable(filteredInv, 'code', undefined, 1)
   const unrepSort = useSortable(unrealisasi, 'date')
