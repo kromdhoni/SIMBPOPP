@@ -16,7 +16,6 @@ export type PengaturanPageProps = {
   onRestore: (file?: File) => void
   counts: { budgets: number; transactions: number; disbursements: number; inventory: number; documents: number; audit: number }
   savedAt?: string
-  appName: string
   isAuthenticated: boolean
   firebaseConfigured: boolean
   onResetData: () => void
@@ -24,7 +23,7 @@ export type PengaturanPageProps = {
 
 export function PengaturanPage({
   draft, onDraftField, isDirty, onSave, onDiscard, onBackup, onRestore, counts,
-  savedAt, appName, isAuthenticated, firebaseConfigured, onResetData,
+  savedAt, isAuthenticated, firebaseConfigured, onResetData,
 }: PengaturanPageProps) {
   return (
     <section className="panel animate-in">

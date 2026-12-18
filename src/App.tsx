@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Role, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
-import { loadSettings, saveSettings, SETTINGS_KEY, type AppSettings } from './lib/settings'
+import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
 import { dateInRange, buildBkuRows, type PdfMeta } from './lib/exports'
 import { loadSeen, saveSeen } from './lib/seenStages'
 import { roles } from './lib/constants'
 import { nav, bottomNav } from './components/nav'
 import { useSortable } from './components/ui'
 import { LoginScreen } from './components/LoginScreen'
-import { TxTable } from './components/TxTable'
 import { EntityModal } from './components/EntityModal'
 import { DashboardPage } from './pages/DashboardPage'
 import { RkasPage } from './pages/RkasPage'
@@ -63,10 +62,6 @@ function App() {
 
   const role = settings.role
   const year = settings.year
-  const setRole = (r: Role) => {
-    const next = { ...settings, role: r }
-    setSettings(next); saveSettings(next); setDraft(d => ({ ...d, role: r }))
-  }
   const setYear = (y: number) => {
     const next = { ...settings, year: y }
     setSettings(next); saveSettings(next); setDraft(d => ({ ...d, year: y }))
@@ -642,7 +637,7 @@ function App() {
             disbursements: data.disbursements.length, inventory: data.inventory.length,
             documents: data.documents.length, audit: data.audit.length,
           }}
-          savedAt={settings.savedAt} appName={settings.appName}
+          savedAt={settings.savedAt}
           isAuthenticated={isAuthenticated} firebaseConfigured={firebaseConfigured}
           onResetData={() => {
             if (confirm('Hapus seluruh data demo di browser ini? Pengaturan tidak ikut terhapus.')) {

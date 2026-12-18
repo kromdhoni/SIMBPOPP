@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { Page, EditKind, BudgetItem, Transaction, Disbursement, InventoryItem, DocumentItem } from '../types'
 import { idr, today } from '../lib/format'
 import { DISB_STATUSES } from '../lib/constants'
@@ -30,6 +31,12 @@ export function EntityModal({
   budgets, documents, tx, onSaveEdit, onAddBudget, onAddTransaction, onAddDisbursement,
   onAddInventory, onAddDocument, onCancel, onClose,
 }: EntityModalProps) {
+  // Escape menutup modal — sama seperti tombol × dan klik backdrop (a11y).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
     <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
