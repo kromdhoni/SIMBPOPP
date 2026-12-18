@@ -21,6 +21,9 @@ import { DashboardPage } from './pages/DashboardPage'
 import { RkasPage } from './pages/RkasPage'
 import { TransaksiPage } from './pages/TransaksiPage'
 import { BkuPage } from './pages/BkuPage'
+import { PencairanPage } from './pages/PencairanPage'
+import { InventarisPage } from './pages/InventarisPage'
+import { ArsipPage } from './pages/ArsipPage'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -591,169 +594,33 @@ function App() {
       )
 
       case 'Pencairan': return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div><h3>Monitoring Pencairan Dana</h3><p>Catat tahapan dan bukti penerimaan bantuan.</p></div>
-            <div className="actions">
-              {canEdit && (
-                <button className="btn primary" onClick={() => { setForm({ status: 'direncanakan' }); setEditKind(null); setEditId(null); setShow(true) }}>
-                  <Plus size={16} /> Tambah pencairan
-                </button>
-              )}
-              <button className="btn ghost" onClick={() => exportPdf(
-                'Laporan Pencairan ' + year,
-                ['Tahap', 'Komponen RKAS', 'Tgl Pengajuan', 'Tgl Cair', 'Nominal', 'Status'],
-                filteredDisb.map(d => [d.stage, d.component || '—', d.appliedDate, d.paidDate || '—', idr(d.amount), d.status]),
-                'pencairan-' + year, pdfMeta)}><FileText size={16} /> PDF</button>
-              <button className="btn ghost" onClick={() => exportXlsx(
-                'Pencairan ' + year,
-                ['Tahap', 'Komponen RKAS', 'Tgl Pengajuan', 'Tgl Cair', 'Nominal', 'Status'],
-                filteredDisb.map(d => [d.stage, d.component || '—', d.appliedDate, d.paidDate || '—', d.amount, d.status]),
-                'pencairan-' + year)}><Clipboard size={16} /> XLSX</button>
-            </div>
-          </div>
-          <PeriodFilter from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
-          <SearchBox value={query} onChange={setQuery} placeholder="Cari tahap, komponen, atau catatan pencairan..." />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>{disbSort.th('stage', 'Tahap')}{disbSort.th('component', 'Komponen RKAS')}{disbSort.th('appliedDate', 'Tgl pengajuan')}{disbSort.th('paidDate', 'Tgl cair')}
-                  {disbSort.th('amount', 'Nominal', 'money rule-left')}{disbSort.th('status', 'Status')}
-                  <th style={{ width: 140, textAlign: 'center' }}>Aksi</th></tr>
-              </thead>
-              <tbody>
-                {disbSort.sorted.map(d => (
-                  <tr key={d.id} className={changedStages[d.id] ? 'stage-berubah' : ''}>
-                    <td><b>{d.stage}</b></td>
-                    <td>{d.component || '—'}</td>
-                    <td>{d.appliedDate}</td>
-                    <td>{d.paidDate || '—'}</td>
-                    <td className="money rule-left">{idr(d.amount)}</td>
-                    <td>
-                      {changedStages[d.id]
-                        ? <span className="stage-flash"><i />Berubah</span>
-                        : canEdit ? (
-                          <select className="status-select" value={d.status} aria-label={'Ubah status ' + d.stage}
-                            onChange={e => setDisbStatus(d.id, e.target.value)}>
-                            {DISB_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                          </select>
-                        ) : <span className="pill">{d.status}</span>}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <button className="icon-btn" title="Edit" onClick={() => startEdit('disbursement', d.id)}><Pencil size={14} /></button>
-                      {canEdit && (
-                        <button className="icon-btn" title="Hapus" style={{ color: '#A33A2B' }}
-                          onClick={() => removeItem('disbursement', d.id)}><Trash2 size={14} /></button>
-                      )}
-                      {changedStages[d.id] && (
-                        <button className="icon-btn" title="Tandai sudah dibaca" onClick={() => acknowledgeStage(d)}><Check size={14} /></button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!disbSort.sorted.length && <Empty text={query ? 'Tidak ada pencairan yang cocok dengan pencarian.' : 'Belum ada data pencairan.'} />}
-          </div>
-        </section>
+        <PencairanPage
+          rows={filteredDisb} sort={disbSort} year={year} pdfMeta={pdfMeta}
+          query={query} onQuery={setQuery}
+          dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo}
+          canEdit={canEdit} changedStages={changedStages} onAcknowledge={acknowledgeStage}
+          onStatusChange={setDisbStatus}
+          onEdit={id => startEdit('disbursement', id)} onDelete={id => removeItem('disbursement', id)}
+          onAdd={() => { setForm({ status: 'direncanakan' }); setEditKind(null); setEditId(null); setShow(true) }}
+        />
       )
 
       case 'Pengadaan & Inventaris': return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div><h3>Inventaris Barang</h3><p>Daftar barang, lokasi, kondisi, dan sumber dana.</p></div>
-            <div className="actions">
-              {canEdit && (
-                <button className="btn primary" onClick={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}>
-                  <Plus size={16} /> Tambah barang
-                </button>
-              )}
-            </div>
-          </div>
-          <SearchBox value={query} onChange={setQuery} placeholder="Cari kode, nama barang, lokasi, atau penanggung jawab..." />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>{invSort.th('code', 'Kode')}{invSort.th('name', 'Nama barang')}{invSort.th('specification', 'Spesifikasi')}{invSort.th('acquiredDate', 'Perolehan')}
-                  {invSort.th('value', 'Nilai', 'money rule-left')}{invSort.th('location', 'Lokasi')}{invSort.th('condition', 'Kondisi')}
-                  <th style={{ width: 110, textAlign: 'center' }}>Aksi</th></tr>
-              </thead>
-              <tbody>
-                {invSort.sorted.map(x => (
-                  <tr key={x.id}>
-                    <td>{x.code}</td><td><b>{x.name}</b></td><td>{x.specification}</td>
-                    <td>{x.acquiredDate}</td><td className="money rule-left">{idr(x.value)}</td>
-                    <td>{x.location}</td><td><span className="pill green">{x.condition}</span></td>
-                    <td style={{ textAlign: 'center' }}>
-                      <button className="icon-btn" title="Edit" onClick={() => startEdit('inventory', x.id)}><Pencil size={14} /></button>
-                      {canEdit && (
-                        <button className="icon-btn" title="Hapus" style={{ color: '#A33A2B' }}
-                          onClick={() => removeItem('inventory', x.id)}><Trash2 size={14} /></button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!invSort.sorted.length && <Empty text={query ? 'Tidak ada barang yang cocok dengan pencarian.' : 'Belum ada barang inventaris.'} />}
-          </div>
-        </section>
+        <InventarisPage
+          sort={invSort} query={query} onQuery={setQuery} canEdit={canEdit}
+          onEdit={id => startEdit('inventory', id)} onDelete={id => removeItem('inventory', id)}
+          onAdd={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}
+        />
       )
 
       case 'Arsip Digital': return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div><h3>Arsip Digital</h3><p>Demo menyimpan file kecil di browser ini. Produksi menggunakan Firebase Storage.</p></div>
-            <div className="actions">
-              {canEdit && (
-                <button className="btn primary" onClick={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}>
-                  <Plus size={16} /> Unggah dokumen
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="doc-grid">
-            {data.documents.map(d => {
-              const linked = data.transactions.filter(t => (t.documentIds || []).includes(d.id))
-              return (
-                <div className="doc-card" key={d.id}>
-                  <div className="doc-thumb"><FileBarChart size={20} /></div>
-                  <div className="doc-main">
-                    <b>{d.name}</b>
-                    <small>{d.category} · {d.date}</small>
-                    <small>{d.fileName}</small>
-                    {linked.map(t => (
-                      <span className="doc-link-row" key={t.id}>
-                        <Link2 size={11} /> {t.description}
-                        {canEdit && (
-                          <button className="icon-btn tiny" title="Lepas lampiran"
-                            onClick={() => unlinkDoc(t.id, d.id)}><Link2Off size={11} /></button>
-                        )}
-                      </span>
-                    ))}
-                    {canEdit && (
-                      <select className="link-select" value="" aria-label={`Hubungkan ${d.name} ke transaksi`}
-                        onChange={e => { if (e.target.value) { linkDocToTx(d.id, e.target.value); e.target.value = '' } }}>
-                        <option value="">+ Hubungkan ke transaksi…</option>
-                        {tx.map(t => <option key={t.id} value={t.id}>{t.description}</option>)}
-                      </select>
-                    )}
-                  </div>
-                  {d.dataUrl && (
-                    <a href={d.dataUrl} download={d.fileName} className="icon-btn" aria-label={`Unduh ${d.name}`}>
-                      <Download size={17} />
-                    </a>
-                  )}
-                  {canEdit && (
-                    <button className="icon-btn" title="Hapus dokumen" style={{ color: '#A33A2B' }}
-                      aria-label={`Hapus ${d.name}`} onClick={() => removeItem('document', d.id)}><Trash2 size={15} /></button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          {!data.documents.length && <Empty text="Belum ada dokumen diarsipkan." />}
-        </section>
+        <ArsipPage
+          documents={data.documents} txThisYear={tx} allTransactions={data.transactions}
+          canEdit={canEdit}
+          onUnlink={unlinkDoc} onLink={linkDocToTx}
+          onDelete={id => removeItem('document', id)}
+          onAdd={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}
+        />
       )
 
       case 'Laporan': {
