@@ -24,6 +24,9 @@ import { BkuPage } from './pages/BkuPage'
 import { PencairanPage } from './pages/PencairanPage'
 import { InventarisPage } from './pages/InventarisPage'
 import { ArsipPage } from './pages/ArsipPage'
+import { LaporanPage } from './pages/LaporanPage'
+import { AuditTrailPage } from './pages/AuditTrailPage'
+import { PengaturanPage } from './pages/PengaturanPage'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -623,238 +626,39 @@ function App() {
         />
       )
 
-      case 'Laporan': {
-        const realisasiRows = budgetsThisYear.map(b => {
-          const total = b.volume * b.unitPrice
-          const used = realizationOf(b.id)
-          const pct = total ? Math.round((used / total) * 100) : 0
-          return [b.code, b.component, b.description, idr(total), idr(used), idr(total - used), pct + '%', b.reported ? 'Sudah' : 'Belum']
-        })
-        return (
-          <section className="panel animate-in">
-            <div className="panel-head">
-              <div><h3>Laporan Internal</h3><p>Rekap ini bukan pengganti format pelaporan resmi BPOPP.</p></div>
-              <div className="actions">
-                <button className="btn ghost" onClick={() => exportCsv(
-                  realisasiRows.map(r => ({
-                    kode: r[0], komponen: r[1], uraian: r[2], pagu: r[3],
-                    realisasi: r[4], sisa: r[5], persen: r[6], dilapor: r[7],
-                  })), 'realisasi-rkas-' + year)}><Download size={16} /> CSV</button>
-                <button className="btn ghost" onClick={() => exportPdf(
-                  (settings.reportTitle || 'Laporan Realisasi RKAS') + ' ' + year,
-                  ['Kode', 'Komponen', 'Uraian', 'Pagu', 'Realisasi', 'Sisa', '%', 'Lapor'],
-                  realisasiRows, 'realisasi-rkas-' + year, pdfMeta)}><FileText size={16} /> PDF</button>
-                <button className="btn ghost" onClick={() => exportXlsx(
-                  'Realisasi RKAS ' + year,
-                  ['Kode', 'Komponen', 'Uraian', 'Pagu', 'Realisasi', 'Sisa', 'Persen', 'Lapor'],
-                  realisasiRows, 'realisasi-rkas-' + year)}><Clipboard size={16} /> XLSX</button>
-              </div>
-            </div>
-            <PeriodFilter from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
-            <div className="report-grid">
-              <div><small>Anggaran RKAS</small><b>{idr(planned)}</b></div>
-              <div><small>Penerimaan</small><b>{idr(received)}</b></div>
-              <div><small>Pengeluaran</small><b>{idr(spent)}</b></div>
-              <div><small>Saldo</small><b>{idr(current)}</b></div>
-            </div>
-
-            <h4>Realisasi per komponen</h4>
-            {budgetsThisYear.map(b => {
-              const total = b.volume * b.unitPrice
-              const used = realizationOf(b.id)
-              const pct = total ? (used / total) * 100 : 0
-              return (
-                <div className="budget-line" key={b.id}>
-                  <div className="budget-head">
-                    <div>
-                      <b>{b.description}</b>
-                      <span className="budget-sub">{b.code} · {b.component}</span>
-                    </div>
-                    <span className={b.reported ? 'pill green' : 'pill orange'}>
-                      {b.reported ? 'Sudah dilaporkan' : 'Belum dilaporkan'}
-                    </span>
-                  </div>
-                  <div className="budget-nums">
-                    <span>Pagu <b>{idr(total)}</b></span>
-                    <span>Realisasi <b>{idr(used)}</b></span>
-                    <span>Sisa <b>{idr(total - used)}</b></span>
-                    <span>% <b>{Math.round(pct)}%</b></span>
-                    {canEdit && (
-                      <button className="icon-btn" title={b.reported ? 'Tandai belum dilaporkan' : 'Tandai sudah dilaporkan'}
-                        onClick={() => markBudgetReported(b.id, !b.reported)}
-                        style={{ color: b.reported ? '#3E6B57' : '#8A5A16' }}>
-                        {b.reported ? <Check size={13} /> : <Clipboard size={13} />}
-                      </button>
-                    )}
-                  </div>
-                  <RampMeter pct={pct} label={pct > 100 ? 'Di atas rencana' : 'Realisasi'} />
-                </div>
-              )
-            })}
-            {!budgetsThisYear.length && <Empty text="Belum ada item RKAS untuk tahun ini." />}
-
-            <h4>Transaksi belum dilaporkan <span className="count-badge">{unrealisasi.length}</span></h4>
-            {unrealisasi.length ? (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>{unrepSort.th('date', 'Tanggal')}{unrepSort.th('description', 'Uraian')}{unrepSort.th('category', 'Kategori')}
-                      {unrepSort.th('amount', 'Nominal', 'money rule-left')}<th>Lapor</th></tr>
-                  </thead>
-                  <tbody>
-                    {unrepSort.sorted.map(t => (
-                      <tr key={t.id}>
-                        <td>{t.date}</td><td><b>{t.description}</b></td><td>{t.category}</td>
-                        <td className="money rule-left">{idr(t.amount)}</td>
-                        <td>
-                          {canEdit ? (
-                            <button className="btn tiny-btn" onClick={() => markTxReported(t.id, true)}>
-                              <Clipboard size={12} /> Tandai terlapor
-                            </button>
-                          ) : <span className="pill orange">Belum</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <Empty text="Semua transaksi sudah ditandai dilaporkan." />
-            )}
-          </section>
-        )
-      }
+      case 'Laporan': return (
+        <LaporanPage
+          budgets={budgetsThisYear} unrealisasi={unrealisasi} unrepSort={unrepSort}
+          planned={planned} received={received} spent={spent} current={current}
+          year={year} reportTitle={settings.reportTitle} pdfMeta={pdfMeta}
+          dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo}
+          canEdit={canEdit} realizationOf={realizationOf}
+          onToggleBudgetReported={markBudgetReported} onToggleTxReported={markTxReported}
+        />
+      )
 
       case 'Audit Trail': return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div><h3>Riwayat Aktivitas</h3><p>Catatan perubahan pada perangkat demo ini.</p></div>
-            <span className="pill">Append-only UI</span>
-          </div>
-          <SearchBox value={query} onChange={setQuery} placeholder="Cari pengguna, aksi, entitas, atau detail..." />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>{auditSort.th('at', 'Waktu')}{auditSort.th('actor', 'Pengguna')}{auditSort.th('role', 'Role')}{auditSort.th('action', 'Aksi')}{auditSort.th('entity', 'Entitas')}{auditSort.th('detail', 'Detail')}</tr>
-              </thead>
-              <tbody>
-                {auditSort.sorted.map(a => (
-                  <tr key={a.id}>
-                    <td>{new Date(a.at).toLocaleString('id-ID')}</td>
-                    <td>{a.actor}</td>
-                    <td>{roles[a.role as Role] || a.role}</td>
-                    <td>{a.action}</td>
-                    <td>{a.entity}</td>
-                    <td>{a.detail}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!auditSort.sorted.length && <Empty text={query ? 'Tidak ada aktivitas yang cocok.' : 'Belum ada aktivitas.'} />}
-          </div>
-        </section>
+        <AuditTrailPage sort={auditSort} query={query} onQuery={setQuery} />
       )
 
       default: return (
-        <section className="panel animate-in">
-          <div className="panel-head">
-            <div>
-              <h3>Pengaturan Aplikasi</h3>
-              <p>Identitas sekolah, tahun anggaran, preferensi, dan cadangan data.</p>
-            </div>
-            {settings.savedAt && (
-              <span className="pill green">Tersimpan {new Date(settings.savedAt).toLocaleDateString('id-ID')}</span>
-            )}
-          </div>
-
-          {isDirty && (
-            <div className="notice" style={{ marginBottom: 16 }}>
-              <AlertTriangle size={17} />
-              <span>Ada perubahan yang belum disimpan. Tekan <b>Simpan Pengaturan</b> di bawah agar tidak hilang.</span>
-            </div>
-          )}
-
-          <h4 className="settings-heading">Identitas aplikasi</h4>
-          <div className="settings-grid">
-            <div><label>Nama aplikasi</label><input value={draft.appName} onChange={e => setDraftField('appName', e.target.value)} /></div>
-            <div><label>Nama sekolah</label><input value={draft.schoolName} onChange={e => setDraftField('schoolName', e.target.value)} /></div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label>Judul laporan</label>
-              <input value={draft.reportTitle} onChange={e => setDraftField('reportTitle', e.target.value)} />
-            </div>
-          </div>
-
-          <h4 className="settings-heading">Tahun anggaran</h4>
-          <div className="settings-grid">
-            <div><label>Tahun anggaran aktif</label><input type="number" value={draft.year} onChange={e => setDraftField('year', Number(e.target.value))} /></div>
-            <div><label>Saldo awal tahun (Rp)</label><input type="number" value={draft.openingBalance} onChange={e => setDraftField('openingBalance', rupiahInput(e.target.value))} /></div>
-          </div>
-
-          <h4 className="settings-heading">Pejabat & tanda tangan laporan</h4>
-          <p className="settings-hint">Nama ini muncul di bagian bawah PDF saat Anda mengekspor laporan.</p>
-          <div className="settings-grid">
-            <div><label>Kepala sekolah</label><input value={draft.headmaster} placeholder="Nama kepala sekolah" onChange={e => setDraftField('headmaster', e.target.value)} /></div>
-            <div><label>Bendahara</label><input value={draft.treasurer} placeholder="Nama bendahara" onChange={e => setDraftField('treasurer', e.target.value)} /></div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label>Operator / pembuat laporan</label>
-              <input value={draft.operatorName} placeholder="Nama petugas" onChange={e => setDraftField('operatorName', e.target.value)} />
-            </div>
-          </div>
-
-          <h4 className="settings-heading">Preferensi</h4>
-          <div className="settings-grid">
-            <div>
-              <label>Simulasi role</label>
-              <select value={draft.role} onChange={e => setDraftField('role', e.target.value as Role)}>
-                {Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </div>
-            <div className="setting-toggle">
-              <label>Kurangi animasi</label>
-              <label className="switch-row">
-                <input type="checkbox" checked={draft.reduceMotion} onChange={e => setDraftField('reduceMotion', e.target.checked)} />
-                <span>Nonaktifkan efek gerak untuk perangkat lambat</span>
-              </label>
-            </div>
-          </div>
-
-          <h4 className="settings-heading">Data & cadangan</h4>
-          <p className="settings-hint">Data disimpan di browser perangkat ini. Unduh cadangan secara berkala agar tidak hilang.</p>
-          <div className="settings-actions">
-            <button className="btn ghost" onClick={backupData}><Download size={15} /> Unduh cadangan JSON</button>
-            <label className="btn ghost file-btn">
-              <Upload size={15} /> Pulihkan dari cadangan
-              <input type="file" accept=".json,application/json" hidden onChange={e => restoreData(e.target.files?.[0])} />
-            </label>
-          </div>
-
-          <h4 className="settings-heading">Ringkasan data</h4>
-          <div className="mini-row"><span>Item RKAS</span><b>{data.budgets.length}</b></div>
-          <div className="mini-row"><span>Transaksi</span><b>{data.transactions.length}</b></div>
-          <div className="mini-row"><span>Pencairan</span><b>{data.disbursements.length}</b></div>
-          <div className="mini-row"><span>Inventaris</span><b>{data.inventory.length}</b></div>
-          <div className="mini-row"><span>Dokumen</span><b>{data.documents.length}</b></div>
-          <div className="mini-row"><span>Aktivitas tercatat</span><b>{data.audit.length}</b></div>
-          <div className="mini-row"><span>Tersimpan terakhir</span><b>{settings.savedAt ? new Date(settings.savedAt).toLocaleString('id-ID') : '—'}</b></div>
-
-          <div className="notice" style={{ marginTop: 18 }}>
-            <ShieldCheck size={18} />
-            <span><b>Mode {isAuthenticated ? 'login Firebase' : 'DEMO lokal'}.</b>{' '}
-              {firebaseConfigured ? 'Konfigurasi Firebase terdeteksi.' : 'Data hanya tersimpan di browser/perangkat ini.'}</span>
-          </div>
-
-          <div className="settings-footer">
-            <button className="btn ghost" onClick={discardDraft}><RotateCcw size={15} /> Batalkan perubahan</button>
-            <button className="btn primary" onClick={saveAllSettings}><Save size={15} /> Simpan Pengaturan</button>
-          </div>
-
-          <button className="btn danger" onClick={() => {
+        <PengaturanPage
+          draft={draft} onDraftField={setDraftField} isDirty={isDirty}
+          onSave={saveAllSettings} onDiscard={discardDraft} onBackup={backupData} onRestore={restoreData}
+          counts={{
+            budgets: data.budgets.length, transactions: data.transactions.length,
+            disbursements: data.disbursements.length, inventory: data.inventory.length,
+            documents: data.documents.length, audit: data.audit.length,
+          }}
+          savedAt={settings.savedAt} appName={settings.appName}
+          isAuthenticated={isAuthenticated} firebaseConfigured={firebaseConfigured}
+          onResetData={() => {
             if (confirm('Hapus seluruh data demo di browser ini? Pengaturan tidak ikut terhapus.')) {
               setData(blank); localStorage.removeItem('simbopp-ypm-data-v1')
               setToast('Data demo berhasil dihapus')
             }
-          }}><Trash2 size={16} /> Reset data demo</button>
-        </section>
+          }}
+        />
       )
     }
   }
