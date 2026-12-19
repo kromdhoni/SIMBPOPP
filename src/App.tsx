@@ -8,7 +8,7 @@ import { dateInRange, buildBkuRows, type PdfMeta } from './lib/exports'
 import { loadSeen, saveSeen } from './lib/seenStages'
 import { roles } from './lib/constants'
 import { nav, bottomNav } from './components/nav'
-import { useSortable } from './components/ui'
+import { useSortable, Field } from './components/ui'
 import { LoginScreen } from './components/LoginScreen'
 import { EntityModal } from './components/EntityModal'
 import { DashboardPage } from './pages/DashboardPage'
@@ -177,6 +177,12 @@ function App() {
   const addTx = () => {
     const amount = rupiahInput(form.amount || '0')
     if (!form.description || amount <= 0) return alert('Uraian dan nominal wajib diisi.')
+    const method = form.method || 'Transfer'
+    const streamId = form.streamId || 'main'
+    // Akun default ikut metode (Tunai → kas); pilihan user di form menang.
+    const defaultAcc = masters.accounts.find(a => a.streamId === streamId && a.type === (method.trim().toLowerCase() === 'tunai' ? 'cash' : 'bank'))
+      || masters.accounts.find(a => a.streamId === streamId)
+    const periodMonth = form.periodMonth ? Number(form.periodMonth) : undefined
     const item: Transaction = {
       id: uid(), year, date: form.date || today(),
       type: (form.type as any) || 'expense',
@@ -184,16 +190,52 @@ function App() {
       category: form.category || 'Operasional',
       budgetId: form.budgetId || undefined,
       amount,
-      method: form.method || 'Transfer',
+      method,
       vendor: form.vendor,
       receiptNo: form.receiptNo,
       documentIds: selectedDocIds,
       status: 'posted',
       createdAt: new Date().toISOString(),
       createdBy: user,
+      streamId,
+      accountId: form.accountId || defaultAcc?.id,
+      periodMonth: periodMonth !== undefined && Number.isFinite(periodMonth) ? periodMonth : undefined,
     }
     mutate({ ...data, transactions: [item, ...data.transactions] }, 'CREATE', 'transaction', item.description + ' · ' + idr(amount))
     setForm({}); setShow(false)
+  }
+
+  /* ----- transfer internal berpasangan (Fase 2): dua leg satu pairId ----- */
+  const [transfer, setTransfer] = useState<{ date: string; amount: string; direction: 'bank_to_cash' | 'cash_to_bank'; streamId: string; description: string } | null>(null)
+  useEffect(() => {
+    if (!transfer) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTransfer(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [transfer])
+
+  const addTransfer = () => {
+    if (!transfer) return
+    const amount = rupiahInput(transfer.amount)
+    if (!transfer.description.trim() || amount <= 0) return alert('Uraian dan nominal wajib diisi.')
+    const bankAcc = masters.accounts.find(a => a.streamId === transfer.streamId && a.type === 'bank')
+    const cashAcc = masters.accounts.find(a => a.streamId === transfer.streamId && a.type === 'cash')
+    if (!bankAcc || !cashAcc) return alert('Stream ini belum punya akun bank & kas — lengkapi di Master Data.')
+    const pairId = uid()
+    const createdAt = new Date().toISOString()
+    const base = {
+      year, date: transfer.date || today(), description: transfer.description.trim(),
+      category: 'Transfer Internal', amount, method: 'Transfer', status: 'posted' as const,
+      createdAt, createdBy: user, streamId: transfer.streamId, pairId, transferKind: transfer.direction,
+    }
+    // bank_to_cash: leg bank = pengeluaran, leg kas = penerimaan (nets nol pada total).
+    const legs: Transaction[] = transfer.direction === 'bank_to_cash'
+      ? [{ ...base, id: uid(), type: 'expense', accountId: bankAcc.id }, { ...base, id: uid(), type: 'income', accountId: cashAcc.id }]
+      : [{ ...base, id: uid(), type: 'expense', accountId: cashAcc.id }, { ...base, id: uid(), type: 'income', accountId: bankAcc.id }]
+    const label = transfer.direction === 'bank_to_cash' ? 'Bank → Kas' : 'Kas → Bank'
+    const next: AppData = { ...data, transactions: [...legs, ...data.transactions] }
+    mutate(next, 'CREATE', 'transaction', `Transfer ${label} ${idr(amount)} — 2 leg (pasangan ${pairId.slice(0, 8)}…)`)
+    setTransfer(null)
   }
 
   const addBudget = () => {
@@ -306,6 +348,9 @@ function App() {
         vendor: pick('vendor', t.vendor),
         receiptNo: pick('receiptNo', t.receiptNo),
         documentIds: selectedDocIds,
+        streamId: pick('streamId', t.streamId || 'main'),
+        accountId: pick('accountId', t.accountId),
+        periodMonth: form.periodMonth === undefined ? t.periodMonth : (form.periodMonth ? Number(form.periodMonth) : undefined),
       } : x)
       mutate(next, 'UPDATE', 'transaction', description + ' · diubah')
     }
@@ -356,7 +401,13 @@ function App() {
       budget: 'item RKAS', transaction: 'transaksi', disbursement: 'data pencairan',
       inventory: 'barang inventaris', document: 'dokumen',
     }
-    if (!confirm('Hapus ' + (labels[kind] || 'item') + ' ini? Tindakan ini tercatat di Audit Trail.')) return
+    let msg = 'Hapus ' + (labels[kind] || 'item') + ' ini? Tindakan ini tercatat di Audit Trail.'
+    // Leg transfer: pasangannya TIDAK ikut terhapus (validasi R10 penuh di Fase 5).
+    if (kind === 'transaction') {
+      const t = data.transactions.find(x => x.id === id)
+      if (t?.pairId) msg += '\n\nIni salah satu leg transfer — leg pasangannya tetap tercatat.'
+    }
+    if (!confirm(msg)) return
     const next: AppData = { ...data }
     if (kind === 'budget') next.budgets = next.budgets.filter(b => b.id !== id)
     if (kind === 'transaction') next.transactions = next.transactions.filter(t => t.id !== id)
@@ -582,6 +633,8 @@ function App() {
           onEdit={id => startEdit('transaction', id)} onDelete={id => removeItem('transaction', id)}
           onToggleReported={markTxReported}
           onAdd={() => { setForm({ type: 'expense' }); setEditKind(null); setEditId(null); setShow(true) }}
+          onTransfer={() => setTransfer({ date: today(), amount: '', direction: 'bank_to_cash', streamId: 'main', description: '' })}
+          receiptNumberFor={t => (t.receiptId ? data.receipts.find(r => r.id === t.receiptId)?.number || '' : '')}
         />
       )
 
@@ -752,12 +805,44 @@ function App() {
           form={form} onField={set}
           selectedDocIds={selectedDocIds} onToggleFormDoc={toggleFormDoc}
           budgets={budgetsThisYear} documents={data.documents} tx={tx}
+          streams={masters.streams.filter(s => s.status === 'active')} accounts={masters.accounts}
           onSaveEdit={saveEdit} onAddBudget={addBudget} onAddTransaction={addTx}
           onAddDisbursement={addDisbursement} onAddInventory={addInventory}
           onAddDocument={addDocument}
           onCancel={cancelEdit}
           onClose={() => { setShow(false); cancelEdit() }}
         />
+      )}
+
+      {transfer && (
+        <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setTransfer(null) }}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Transfer internal">
+            <div className="modal-head">
+              <h2>Transfer Bank ↔ Kas</h2>
+              <button className="icon-btn" aria-label="Tutup" onClick={() => setTransfer(null)}>×</button>
+            </div>
+            <p className="hint">Transfer internal membuat DUA transaksi berpasangan (leg keluar + leg masuk). Total saldo tidak berubah — hanya komposisi bank/kas.</p>
+            <Field label="Tanggal" type="date" value={transfer.date}
+              onChange={v => setTransfer(t => t && ({ ...t, date: v }))} />
+            <Field label="Nominal (Rp)" type="number" value={transfer.amount}
+              onChange={v => setTransfer(t => t && ({ ...t, amount: v }))} />
+            <label>Arah</label>
+            <select value={transfer.direction}
+              onChange={e => setTransfer(t => t && ({ ...t, direction: e.target.value as 'bank_to_cash' | 'cash_to_bank' }))}>
+              <option value="bank_to_cash">Bank → Kas (tarik tunai)</option>
+              <option value="cash_to_bank">Kas → Bank (setor tunai)</option>
+            </select>
+            <label>Aliran dana</label>
+            <select value={transfer.streamId}
+              onChange={e => setTransfer(t => t && ({ ...t, streamId: e.target.value }))}>
+              {masters.streams.filter(s => s.status === 'active').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <Field label="Uraian" value={transfer.description}
+              onChange={v => setTransfer(t => t && ({ ...t, description: v }))} placeholder="Contoh: Tarik tunai untuk belanja ATK" />
+            <button className="btn primary full" onClick={addTransfer}>Simpan transfer (2 leg)</button>
+            <button className="btn ghost full" onClick={() => setTransfer(null)}>Batal</button>
+          </div>
+        </div>
       )}
     </div>
   )

@@ -56,7 +56,7 @@ function FocusRail({
 }
 
 export function TxTable({
-  rows, onEdit, onDelete, onToggleReported, canEdit, documents,
+  rows, onEdit, onDelete, onToggleReported, canEdit, documents, receiptNumberFor,
 }: {
   rows: Transaction[]
   onEdit: (id: string) => void
@@ -64,6 +64,7 @@ export function TxTable({
   onToggleReported: (id: string, reported: boolean) => void
   canEdit: boolean
   documents: DocumentItem[]
+  receiptNumberFor?: (t: Transaction) => string
 }) {
   const [focus, setFocus] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 760)
   const { sorted, th } = useSortable(rows, 'date')
@@ -88,9 +89,16 @@ export function TxTable({
                 return (
                   <tr key={t.id}>
                     <td>{t.date}</td>
-                    <td><b>{t.description}</b><small className="sub-cell">{t.vendor || t.receiptNo || ''}</small></td>
+                    <td><b>{t.description}</b><small className="sub-cell">{[t.vendor, receiptNumberFor?.(t)].filter(Boolean).join(' · ') || t.receiptNo || ''}</small></td>
                     <td>{t.category}</td>
-                    <td><span className={t.type === 'income' ? 'pill green' : 'pill orange'}>{t.type === 'income' ? 'Penerimaan' : 'Pengeluaran'}</span></td>
+                    <td>
+                      <span className={t.type === 'income' ? 'pill green' : 'pill orange'}>{t.type === 'income' ? 'Penerimaan' : 'Pengeluaran'}</span>
+                      {t.transferKind && t.transferKind !== 'normal' && (
+                        <span className="pill" title="Transfer internal (dua leg berpasangan)" style={{ marginLeft: 4 }}>
+                          {t.transferKind === 'bank_to_cash' ? 'B→K' : t.transferKind === 'cash_to_bank' ? 'K→B' : 'Dana masuk'}
+                        </span>
+                      )}
+                    </td>
                     <td className="money rule-left">{idr(t.amount)}</td>
                     <td>
                       {docs.length > 0

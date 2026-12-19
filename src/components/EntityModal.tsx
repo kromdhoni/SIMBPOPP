@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
-import type { Page, EditKind, BudgetItem, Transaction, Disbursement, InventoryItem, DocumentItem } from '../types'
+import type { Page, EditKind, BudgetItem, Transaction, Disbursement, InventoryItem, DocumentItem, FundingStream, Account } from '../types'
 import { idr, today } from '../lib/format'
 import { DISB_STATUSES } from '../lib/constants'
 import { Field, DocPicker } from './ui'
+
+const MONTH_OPTIONS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 export type EntityModalProps = {
   page: Page
@@ -16,6 +18,8 @@ export type EntityModalProps = {
   budgets: BudgetItem[]
   documents: DocumentItem[]
   tx: Transaction[]
+  streams: FundingStream[]
+  accounts: Account[]
   onSaveEdit: () => void
   onAddBudget: () => void
   onAddTransaction: () => void
@@ -28,7 +32,7 @@ export type EntityModalProps = {
 
 export function EntityModal({
   page, title, editKind, editItem, form, onField, selectedDocIds, onToggleFormDoc,
-  budgets, documents, tx, onSaveEdit, onAddBudget, onAddTransaction, onAddDisbursement,
+  budgets, documents, tx, streams, accounts, onSaveEdit, onAddBudget, onAddTransaction, onAddDisbursement,
   onAddInventory, onAddDocument, onCancel, onClose,
 }: EntityModalProps) {
   // Escape menutup modal — sama seperti tombol × dan klik backdrop (a11y).
@@ -104,6 +108,25 @@ export function EntityModal({
             <Field label="Metode pembayaran"
               value={editKind === 'transaction' ? (editItem as Transaction).method : (form.method || 'Transfer')}
               onChange={v => onField('method', v)} />
+            <label>Aliran dana</label>
+            <select value={editKind === 'transaction' ? ((editItem as Transaction).streamId || 'main') : (form.streamId || 'main')}
+              onChange={e => { onField('streamId', e.target.value); onField('accountId', '') }}>
+              {streams.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <label>Akun (bank/kas)</label>
+            <select value={editKind === 'transaction' ? ((editItem as Transaction).accountId || '') : (form.accountId || '')}
+              onChange={e => onField('accountId', e.target.value)}>
+              <option value="">— Otomatis (sesuai metode) —</option>
+              {accounts
+                .filter(a => a.streamId === (editKind === 'transaction' ? ((editItem as Transaction).streamId || 'main') : (form.streamId || 'main')))
+                .map(a => <option key={a.id} value={a.id}>{a.type === 'bank' ? 'Bank' : 'Kas'} · {a.name}</option>)}
+            </select>
+            <label>Bulan pembayaran (honorarium, opsional)</label>
+            <select value={editKind === 'transaction' ? String((editItem as Transaction).periodMonth || '') : (form.periodMonth || '')}
+              onChange={e => onField('periodMonth', e.target.value)}>
+              <option value="">— Tidak terkait periode honor —</option>
+              {MONTH_OPTIONS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+            </select>
             <Field label="Nomor bukti"
               value={editKind === 'transaction' ? ((editItem as Transaction).receiptNo || '') : (form.receiptNo || '')}
               onChange={v => onField('receiptNo', v)} />

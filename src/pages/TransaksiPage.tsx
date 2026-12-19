@@ -1,4 +1,4 @@
-import { Plus, Download, FileText, Clipboard } from 'lucide-react'
+import { Plus, Download, FileText, Clipboard, ArrowLeftRight } from 'lucide-react'
 import type { Transaction, DocumentItem } from '../types'
 import { idr } from '../lib/format'
 import { exportCsv, exportPdf, exportXlsx, type PdfMeta } from '../lib/exports'
@@ -18,11 +18,13 @@ export type TransaksiPageProps = {
   onDelete: (id: string) => void
   onToggleReported: (id: string, reported: boolean) => void
   onAdd: () => void
+  onTransfer: () => void
+  receiptNumberFor: (t: Transaction) => string
 }
 
 export function TransaksiPage({
   rows, year, pdfMeta, query, onQuery, dateFrom, dateTo, onDateFrom, onDateTo,
-  canEdit, documents, onEdit, onDelete, onToggleReported, onAdd,
+  canEdit, documents, onEdit, onDelete, onToggleReported, onAdd, onTransfer, receiptNumberFor,
 }: TransaksiPageProps) {
   return (
     <section className="panel animate-in">
@@ -30,9 +32,14 @@ export function TransaksiPage({
         <div><h3>Daftar Transaksi</h3><p>Transaksi posted masuk BKU; transaksi void tetap tersimpan untuk audit.</p></div>
         <div className="actions">
           {canEdit && (
-            <button className="btn primary" onClick={onAdd}>
-              <Plus size={16} /> Tambah transaksi
-            </button>
+            <>
+              <button className="btn ghost" onClick={onTransfer} title="Transfer internal bank ↔ kas (dua leg berpasangan)">
+                <ArrowLeftRight size={16} /> Transfer Bank ↔ Kas
+              </button>
+              <button className="btn primary" onClick={onAdd}>
+                <Plus size={16} /> Tambah transaksi
+              </button>
+            </>
           )}
           <button className="btn ghost" onClick={() => exportCsv(
             rows.map(t => ({
@@ -56,7 +63,7 @@ export function TransaksiPage({
       <PeriodFilter from={dateFrom} to={dateTo} onFrom={onDateFrom} onTo={onDateTo} />
       <TxTable rows={rows} onEdit={onEdit}
         onDelete={onDelete} onToggleReported={onToggleReported}
-        canEdit={canEdit} documents={documents} />
+        canEdit={canEdit} documents={documents} receiptNumberFor={receiptNumberFor} />
     </section>
   )
 }
