@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing, CashInspection } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
@@ -219,7 +219,15 @@ function App() {
     mutate({ ...data, closings }, action, 'closing', detail)
   }
 
-  // saveInspection ditambahkan di Task 3 (panel BAPK).
+  const saveInspection = (next: CashInspection, action: 'CREATE' | 'UPDATE' | 'DELETE', detail: string) => {
+    const inspections = action === 'DELETE'
+      ? data.inspections.filter(x => x.id !== next.id)
+      : action === 'UPDATE'
+        ? data.inspections.map(x => x.id === next.id ? next : x)
+        : [next, ...data.inspections]
+    mutate({ ...data, inspections }, action, 'inspection', detail)
+  }
+
   const deleteReceipt = (id: string, linkedTxIds: string[]) => {
     const r = data.receipts.find(x => x.id === id)
     if (!r) return
@@ -726,8 +734,9 @@ function App() {
       case 'RPK & BAPK': return (
         <RpkBapkPage
           closings={data.closings} inspections={data.inspections}
-          tx={tx} accounts={masters.accounts} masters={masters} year={year} canEdit={canEdit}
-          saveClosing={saveClosing}
+          tx={tx} accounts={masters.accounts} openingBalance={data.openingBalance}
+          masters={masters} year={year} canEdit={canEdit}
+          saveClosing={saveClosing} saveInspection={saveInspection}
         />
       )
 
