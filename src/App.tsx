@@ -26,7 +26,7 @@ import { AuditTrailPage } from './pages/AuditTrailPage'
 import { PengaturanPage } from './pages/PengaturanPage'
 import { MasterDataPage } from './pages/MasterDataPage'
 import { loadMasters, saveMasters } from './lib/masters'
-import { migrateBudgetItems, planTotal } from './lib/rkas'
+import { migrateBudgetItems, planTotal, canTransition, snapshotSignatories } from './lib/rkas'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -274,6 +274,33 @@ function App() {
     mutate({ ...data, planItems: data.planItems.map(x => x.id === item.id ? { ...x, reported } : x) },
       'UPDATE', 'budget_plan_item',
       (reported ? 'Tandai sudah dilaporkan: ' : 'Tandai belum dilaporkan: ') + item.description)
+  }
+
+  const transitionPlan = (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => {
+    if (!canTransition(plan.status, to)) return alert('Transisi ' + plan.status + ' → ' + to + ' tidak valid.')
+    const next: BudgetPlan = to === 'approved'
+      ? { ...plan, status: to, approvedAt: new Date().toISOString(), signatoriesSnapshot: snapshotSignatories(masters.officials) }
+      : { ...plan, status: to }
+    mutate({ ...data, plans: data.plans.map(p => p.id === plan.id ? next : p) }, 'UPDATE', 'budget_plan', detail)
+  }
+
+  const createPerubahan = (source: BudgetPlan) => {
+    const newPlan: BudgetPlan = {
+      id: uid(), year: source.year, streamId: source.streamId, format: source.format,
+      versionType: 'perubahan', supersedesId: source.id, status: 'draft',
+      signatoriesSnapshot: [], semesterLabel: source.semesterLabel,
+    }
+    // Item disalin dengan ID BARU (parentItemId dipetakan ke id group baru); plan sumber tetap approved.
+    const srcItems = data.planItems.filter(i => i.planId === source.id)
+    const idMap = new Map<string, string>()
+    srcItems.forEach(i => idMap.set(i.id, uid()))
+    const newItems: BudgetPlanItem[] = srcItems.map(i => ({
+      ...i, id: idMap.get(i.id)!, planId: newPlan.id,
+      parentItemId: i.parentItemId ? idMap.get(i.parentItemId) : undefined,
+    }))
+    mutate({ ...data, plans: [newPlan, ...data.plans], planItems: [...newItems, ...data.planItems] },
+      'CREATE', 'budget_plan',
+      `Versi perubahan dari ${source.versionType === 'awal' ? 'RKAS Awal' : 'Perubahan'} ${source.year} · ${srcItems.length} item`)
   }
 
   const deleteReceipt = (id: string, linkedTxIds: string[]) => {
@@ -756,6 +783,7 @@ function App() {
           onMigrate={migrateToPlans}
           onCreatePlan={createPlan} onSavePlanItem={savePlanItem} onDeletePlanItem={deletePlanItem}
           onAddGroup={addPlanGroup} onTogglePlanItemReported={togglePlanItemReported}
+          onTransitionPlan={transitionPlan} onCreatePerubahan={createPerubahan}
         />
       )
 

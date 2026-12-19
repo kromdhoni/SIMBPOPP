@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, Check, Clipboard, GitBranch } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Pencil, Trash2, Check, Clipboard, GitBranch, Send, ShieldCheck, Undo2, CopySlash, Ban } from 'lucide-react'
 import type { BudgetPlan, BudgetPlanItem, Masters } from '../types'
 import { idr, uid, rupiahInput } from '../lib/format'
-import { buildTree, planTotal, allocSum } from '../lib/rkas'
+import { buildTree, planTotal, allocSum, canTransition, snapshotSignatories } from '../lib/rkas'
 import { Field } from './ui'
 
 const STATUS_LABEL = { draft: 'Draft', submitted: 'Diajukan', approved: 'Ditujui', revoked: 'Dicabut' } as const
@@ -21,6 +21,8 @@ export type RkasPlannerProps = {
   onDeletePlanItem: (item: BudgetPlanItem) => void
   onAddGroup: (group: BudgetPlanItem) => void
   onToggleReported: (item: BudgetPlanItem, reported: boolean) => void
+  onTransitionPlan: (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => void
+  onCreatePerubahan: (source: BudgetPlan) => void
 }
 
 type ItemForm = {
@@ -90,11 +92,13 @@ export function PlanFormModal({ masters, year, onSubmit, onClose }: {
 export function RkasPlanner({
   plans, planItems, masters, year, canEdit, realizationOf,
   onCreatePlan, onSavePlanItem, onDeletePlanItem, onAddGroup, onToggleReported,
+  onTransitionPlan, onCreatePerubahan,
 }: RkasPlannerProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [itemForm, setItemForm] = useState<ItemForm | null>(null)
   const [groupForm, setGroupForm] = useState<GroupForm | null>(null)
   const [showPlanForm, setShowPlanForm] = useState(false)
+  const [approvePreview, setApprovePreview] = useState<BudgetPlan | null>(null)
 
   // Hanya plan tahun anggaran aktif yang tampil (plan lintas tahun tidak bercampur).
   const sorted = useMemo(
@@ -110,6 +114,28 @@ export function RkasPlanner({
   const stream = plan ? masters.streams.find(s => s.id === plan.streamId) : undefined
   const supersededBy = plan ? plans.filter(p => p.supersedesId === plan.id) : []
   const isDraft = plan?.status === 'draft'
+
+  // Plan baru dibuat (migrasi/perubahan) → otomatis terpilih (App selalu prepend).
+  const prevPlanCount = useRef(plans.length)
+  useEffect(() => {
+    if (plans.length > prevPlanCount.current) setSelectedId(plans[0]?.id ?? null)
+    prevPlanCount.current = plans.length
+  }, [plans])
+
+  /* ---- transisi status (Task 4) ---- */
+  const planLabel = (p: BudgetPlan) => `Plan ${p.versionType === 'awal' ? 'Awal' : 'Perubahan'} ${p.year}`
+  const doTransition = (to: BudgetPlan['status']) => {
+    if (!plan) return
+    if (to === 'approved') { setApprovePreview(plan); return }
+    if (to === 'revoked' && !confirm('Cabut ' + planLabel(plan) + '? Plan read-only permanen; versi perubahan dapat dibuat dari plan approved.')) return
+    onTransitionPlan(plan, to, planLabel(plan) + ' → ' + STATUS_LABEL[to])
+  }
+  const confirmApprove = () => {
+    if (!approvePreview) return
+    const snap = snapshotSignatories(masters.officials)
+    onTransitionPlan(approvePreview, 'approved', planLabel(approvePreview) + ' disahkan · ' + snap.length + ' penand tangan')
+    setApprovePreview(null)
+  }
 
   /* ---- editor item ---- */
   const openItem = (existing?: BudgetPlanItem) => {
@@ -200,6 +226,25 @@ export function RkasPlanner({
           </p>
         </div>
         <div className="actions">
+          {canEdit && (
+            <>
+              {canTransition(plan.status, 'submitted') && (
+                <button className="btn ghost" onClick={() => doTransition('submitted')} title="Ajukan plan untuk pengesahan"><Send size={15} /> Ajukan</button>
+              )}
+              {canTransition(plan.status, 'approved') && (
+                <button className="btn primary" onClick={() => doTransition('approved')} title="Sahkan plan (snapshot penand tangan dari Master Data)"><ShieldCheck size={15} /> Sahkan</button>
+              )}
+              {plan.status === 'submitted' && (
+                <button className="btn ghost" onClick={() => doTransition('draft')} title="Kembalikan ke draft"><Undo2 size={15} /> Kembalikan</button>
+              )}
+              {plan.status === 'approved' && (
+                <button className="btn ghost" onClick={() => onCreatePerubahan(plan)} title="Salin plan menjadi versi perubahan (draft); plan ini tetap approved"><CopySlash size={15} /> Buat versi perubahan</button>
+              )}
+              {canTransition(plan.status, 'revoked') && (
+                <button className="btn ghost" onClick={() => doTransition('revoked')} title="Cabut plan (read-only permanen)"><Ban size={15} /> Cabut</button>
+              )}
+            </>
+          )}
           {isDraft && canEdit && (
             <>
               <button className="btn ghost" onClick={() => setGroupForm({ label: '' })}><GitBranch size={15} /> Kelompok</button>
@@ -331,6 +376,32 @@ export function RkasPlanner({
           </div>
         </div>
       )}
+
+      {/* ---- pratinjau pengesahan (snapshot penand tangan) ---- */}
+      {approvePreview && (() => {
+        const snap = snapshotSignatories(masters.officials)
+        const roles = ['Kepala Cabang Dinas', 'Kepala Sekolah', 'Bendahara BPOPP']
+        const missing = roles.filter(r => !snap.some(s => s.role === r))
+        return (
+          <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setApprovePreview(null) }}>
+            <div className="modal" role="dialog" aria-modal="true" aria-label="Pratinjau pengesahan">
+              <div className="modal-head">
+                <h2>Sahkan {planLabel(approvePreview)}</h2>
+                <button className="icon-btn" aria-label="Tutup" onClick={() => setApprovePreview(null)}>×</button>
+              </div>
+              <p className="hint">Snapshot penand tangan diambil dari Master Data saat pengesahan (prioritas terverifikasi → menunggu SK; historis tidak diambil otomatis).</p>
+              {snap.map(s => (
+                <div className="mini-row" key={s.role}><span>{s.role}</span><b>{s.name}{s.nip ? ' · NIP ' + s.nip : ''}</b></div>
+              ))}
+              {missing.map(r => (
+                <p className="hint" key={r} style={{ color: '#A33A2B' }}>Peran {r} tidak terisi — tidak ada pejabat terverifikasi/menunggu SK.</p>
+              ))}
+              <button className="btn primary full" onClick={confirmApprove}><ShieldCheck size={15} /> Sahkan sekarang</button>
+              <button className="btn ghost full" onClick={() => setApprovePreview(null)}>Batal</button>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* ---- modal kelompok ---- */}
       {groupForm && (

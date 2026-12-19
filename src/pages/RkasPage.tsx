@@ -25,12 +25,15 @@ export type RkasPageProps = {
   onDeletePlanItem: (item: BudgetPlanItem) => void
   onAddGroup: (group: BudgetPlanItem) => void
   onTogglePlanItemReported: (item: BudgetPlanItem, reported: boolean) => void
+  onTransitionPlan: (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => void
+  onCreatePerubahan: (source: BudgetPlan) => void
 }
 
 export function RkasPage({
   sort, query, onQuery, canEdit, realizationOf, onToggleReported, onEdit, onDelete, onAdd,
   plans, planItems, masters, year, onMigrate,
   onCreatePlan, onSavePlanItem, onDeletePlanItem, onAddGroup, onTogglePlanItemReported,
+  onTransitionPlan, onCreatePerubahan,
 }: RkasPageProps) {
   const [showPlanForm, setShowPlanForm] = useState(false)
   if (plans.length > 0) {
@@ -38,7 +41,8 @@ export function RkasPage({
       <RkasPlanner plans={plans} planItems={planItems} masters={masters} year={year} canEdit={canEdit}
         realizationOf={realizationOf}
         onCreatePlan={onCreatePlan} onSavePlanItem={onSavePlanItem} onDeletePlanItem={onDeletePlanItem}
-        onAddGroup={onAddGroup} onToggleReported={onTogglePlanItemReported} />
+        onAddGroup={onAddGroup} onToggleReported={onTogglePlanItemReported}
+        onTransitionPlan={onTransitionPlan} onCreatePerubahan={onCreatePerubahan} />
     )
   }
   return (
