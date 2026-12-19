@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { Plus, Check, Clipboard, Pencil, Trash2, GitBranch } from 'lucide-react'
 import type { BudgetItem, BudgetPlan, BudgetPlanItem, Masters } from '../types'
 import { idr } from '../lib/format'
 import { Empty, SearchBox, type SortResult } from '../components/ui'
-import { RkasPlanner } from '../components/RkasPlanner'
+import { RkasPlanner, PlanFormModal } from '../components/RkasPlanner'
 
 export type RkasPageProps = {
   sort: SortResult<BudgetItem>
@@ -19,23 +20,40 @@ export type RkasPageProps = {
   masters: Masters
   year: number
   onMigrate: () => void
+  onCreatePlan: (plan: BudgetPlan) => void
+  onSavePlanItem: (item: BudgetPlanItem, action: 'CREATE' | 'UPDATE', detail: string) => void
+  onDeletePlanItem: (item: BudgetPlanItem) => void
+  onAddGroup: (group: BudgetPlanItem) => void
+  onTogglePlanItemReported: (item: BudgetPlanItem, reported: boolean) => void
 }
 
 export function RkasPage({
   sort, query, onQuery, canEdit, realizationOf, onToggleReported, onEdit, onDelete, onAdd,
   plans, planItems, masters, year, onMigrate,
+  onCreatePlan, onSavePlanItem, onDeletePlanItem, onAddGroup, onTogglePlanItemReported,
 }: RkasPageProps) {
+  const [showPlanForm, setShowPlanForm] = useState(false)
   if (plans.length > 0) {
-    return <RkasPlanner plans={plans} planItems={planItems} masters={masters} year={year} canEdit={canEdit} realizationOf={realizationOf} />
+    return (
+      <RkasPlanner plans={plans} planItems={planItems} masters={masters} year={year} canEdit={canEdit}
+        realizationOf={realizationOf}
+        onCreatePlan={onCreatePlan} onSavePlanItem={onSavePlanItem} onDeletePlanItem={onDeletePlanItem}
+        onAddGroup={onAddGroup} onToggleReported={onTogglePlanItemReported} />
+    )
   }
   return (
     <section className="panel animate-in">
       <div className="panel-head">
         <div><h3>Rencana Kegiatan dan Anggaran Sekolah</h3><p>Master komponen dapat disesuaikan dengan juknis resmi.</p></div>
         <div className="actions">
+          {canEdit && (
+            <button className="btn ghost" onClick={() => setShowPlanForm(true)} title="Buat plan RKAS berversi dari nol (draft)">
+              <GitBranch size={16} /> Buat plan baru
+            </button>
+          )}
           {canEdit && sort.sorted.length > 0 && (
             <button className="btn ghost" onClick={onMigrate} title="Ubah list flat menjadi plan berversi (awal/perubahan); ID item dipertahankan">
-              <GitBranch size={16} /> Migrasi ke RKAS berversi
+              Migrasi ke RKAS berversi
             </button>
           )}
           {canEdit && (
@@ -45,6 +63,11 @@ export function RkasPage({
           )}
         </div>
       </div>
+      {showPlanForm && (
+        <PlanFormModal masters={masters} year={year}
+          onSubmit={p => { onCreatePlan(p); setShowPlanForm(false) }}
+          onClose={() => setShowPlanForm(false)} />
+      )}
       <SearchBox value={query} onChange={onQuery} placeholder="Cari kode, komponen, atau uraian RKAS..." />
       <div className="table-wrap">
         <table>

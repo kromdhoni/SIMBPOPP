@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing, CashInspection } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing, CashInspection, BudgetPlan, BudgetPlanItem } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
@@ -241,6 +241,39 @@ function App() {
     const total = planTotal(items)
     mutate({ ...data, plans: [plan, ...data.plans], planItems: [...items, ...data.planItems] },
       'CREATE', 'budget_plan', `Migrasi RKAS ${year} · ${thisYear.length} item · total ${idr(total)}`)
+  }
+
+  const createPlan = (plan: BudgetPlan) => {
+    // Guard: satu plan 'awal' per (tahun, stream) — keputusan #4 plan Fase 4a.
+    if (plan.versionType === 'awal' && data.plans.some(p => p.year === plan.year && p.streamId === plan.streamId && p.versionType === 'awal')) {
+      return alert('RKAS awal untuk stream ini tahun ' + plan.year + ' sudah ada — gunakan versi perubahan atau pilih stream lain.')
+    }
+    mutate({ ...data, plans: [plan, ...data.plans] }, 'CREATE', 'budget_plan',
+      `Plan ${plan.versionType === 'awal' ? 'awal' : 'perubahan'} ${plan.year} · stream ${plan.streamId} · draft`)
+  }
+
+  const savePlanItem = (item: BudgetPlanItem, action: 'CREATE' | 'UPDATE', detail: string) => {
+    const planItems = action === 'UPDATE'
+      ? data.planItems.map(x => x.id === item.id ? item : x)
+      : [item, ...data.planItems]
+    mutate({ ...data, planItems }, action, 'budget_plan_item', detail)
+  }
+
+  const deletePlanItem = (item: BudgetPlanItem) => {
+    if (!confirm('Hapus item "' + item.description + '"? Tindakan ini tercatat di Audit Trail.')) return
+    mutate({ ...data, planItems: data.planItems.filter(x => x.id !== item.id) },
+      'DELETE', 'budget_plan_item', item.description + ' dihapus')
+  }
+
+  const addPlanGroup = (group: BudgetPlanItem) => {
+    mutate({ ...data, planItems: [group, ...data.planItems] }, 'CREATE', 'budget_plan_group',
+      'Kelompok ' + (group.groupLabel || ''))
+  }
+
+  const togglePlanItemReported = (item: BudgetPlanItem, reported: boolean) => {
+    mutate({ ...data, planItems: data.planItems.map(x => x.id === item.id ? { ...x, reported } : x) },
+      'UPDATE', 'budget_plan_item',
+      (reported ? 'Tandai sudah dilaporkan: ' : 'Tandai belum dilaporkan: ') + item.description)
   }
 
   const deleteReceipt = (id: string, linkedTxIds: string[]) => {
@@ -721,6 +754,8 @@ function App() {
           onAdd={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}
           plans={data.plans} planItems={data.planItems} masters={masters} year={year}
           onMigrate={migrateToPlans}
+          onCreatePlan={createPlan} onSavePlanItem={savePlanItem} onDeletePlanItem={deletePlanItem}
+          onAddGroup={addPlanGroup} onTogglePlanItemReported={togglePlanItemReported}
         />
       )
 
