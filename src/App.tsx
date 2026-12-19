@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
@@ -21,6 +21,8 @@ import { ArsipPage } from './pages/ArsipPage'
 import { LaporanPage } from './pages/LaporanPage'
 import { AuditTrailPage } from './pages/AuditTrailPage'
 import { PengaturanPage } from './pages/PengaturanPage'
+import { MasterDataPage } from './pages/MasterDataPage'
+import { loadMasters, saveMasters } from './lib/masters'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -43,6 +45,7 @@ function App() {
 
   const [data, setData] = useState<AppData>(loadData)
   const [settings, setSettings] = useState<AppSettings>(loadSettings)
+  const [masters, _setMasters] = useState<Masters>(loadMasters) // _setMasters dipakai mulai Task 3 (CRUD)
   const [draft, setDraft] = useState<AppSettings & { openingBalance: number }>(() => ({
     ...loadSettings(), openingBalance: loadData().openingBalance,
   }))
@@ -68,6 +71,7 @@ function App() {
   }
 
   useEffect(() => saveData(data), [data])
+  useEffect(() => saveMasters(masters), [masters])
   useEffect(() => saveSeen(seenStages), [seenStages])
   useEffect(() => {
     document.title = settings.appName
@@ -626,6 +630,10 @@ function App() {
 
       case 'Audit Trail': return (
         <AuditTrailPage sort={auditSort} query={query} onQuery={setQuery} />
+      )
+
+      case 'Master Data': return (
+        <MasterDataPage masters={masters} />
       )
 
       default: return (

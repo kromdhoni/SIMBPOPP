@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Wallet, BookOpen, Receipt, Package, FolderOpen, FileBarChart, History,
-  Settings, ArrowDownToLine,
+  Settings, ArrowDownToLine, Database,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Page } from '../types'
@@ -16,6 +16,7 @@ export const nav: { name: Page; icon: LucideIcon }[] = [
   { name: 'Laporan', icon: FileBarChart },
   { name: 'Audit Trail', icon: History },
   { name: 'Pengaturan', icon: Settings },
+  { name: 'Master Data', icon: Database },
 ]
 
 export const bottomNav: { name: Page; icon: LucideIcon }[] = [
