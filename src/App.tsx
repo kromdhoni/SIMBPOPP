@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
@@ -16,6 +16,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { RkasPage } from './pages/RkasPage'
 import { TransaksiPage } from './pages/TransaksiPage'
 import { KuitansiPage } from './pages/KuitansiPage'
+import { RpkBapkPage } from './pages/RpkBapkPage'
 import { BkuPage } from './pages/BkuPage'
 import { PencairanPage } from './pages/PencairanPage'
 import { InventarisPage } from './pages/InventarisPage'
@@ -208,6 +209,17 @@ function App() {
     mutate(next, 'UPDATE', 'receipt', `Kuitansi ${r.number} lunas (${settleDate})`)
   }
 
+  /* ----- RPK & BAPK (Fase 3): satu dokumen per bulan; signed read-only di UI ----- */
+  const saveClosing = (next: CashClosing, action: 'CREATE' | 'UPDATE' | 'DELETE', detail: string) => {
+    const closings = action === 'DELETE'
+      ? data.closings.filter(c => c.id !== next.id)
+      : action === 'UPDATE'
+        ? data.closings.map(c => c.id === next.id ? next : c)
+        : [next, ...data.closings]
+    mutate({ ...data, closings }, action, 'closing', detail)
+  }
+
+  // saveInspection ditambahkan di Task 3 (panel BAPK).
   const deleteReceipt = (id: string, linkedTxIds: string[]) => {
     const r = data.receipts.find(x => x.id === id)
     if (!r) return
@@ -708,6 +720,14 @@ function App() {
           schoolCode={masters.school.receiptSchoolCode}
           onCreate={createReceipt} onSign={signReceipt}
           onSettle={settleReceipt} onDelete={deleteReceipt}
+        />
+      )
+
+      case 'RPK & BAPK': return (
+        <RpkBapkPage
+          closings={data.closings} inspections={data.inspections}
+          tx={tx} accounts={masters.accounts} masters={masters} year={year} canEdit={canEdit}
+          saveClosing={saveClosing}
         />
       )
 
