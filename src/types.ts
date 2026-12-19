@@ -10,3 +10,17 @@ export interface AuditItem { id:string; at:string; actor:string; role:string; ac
 export interface AppData { budgets:BudgetItem[]; transactions:Transaction[]; disbursements:Disbursement[]; inventory:InventoryItem[]; documents:DocumentItem[]; audit:AuditItem[]; openingBalance:number }
 export type Page = 'Dashboard' | 'RKAS' | 'Transaksi' | 'BKU' | 'Pencairan' | 'Pengadaan & Inventaris' | 'Arsip Digital' | 'Laporan' | 'Audit Trail' | 'Pengaturan'
 export type EditKind = 'budget' | 'transaction' | 'disbursement' | 'inventory'
+// ---- Master data (Fase 1 modul BPOPP) ----
+export type OfficialRole = 'kepala_sekolah' | 'bendahara_bopp' | 'bendahara_pengeluaran_pembantu' | 'pemeriksa' | 'kepala_cabang' | 'operator'
+export type VerificationStatus = 'terverifikasi' | 'menunggu_sk' | 'historis'
+export type Official = { id: string; names: { canonical: string; variants: string[] }; positions: { role: OfficialRole; validFrom?: string; validTo?: string; verification: VerificationStatus }[]; nip?: string; note?: string }
+export type Decree = { id: string; kind: 'pemeriksaan_kas' | 'pengangkatan_bendahara'; number: string; date?: string; issuer: string; validFrom?: string; validTo?: string }
+export type ExpenseCode = { id: string; code: string; label: string }
+export type ActivityCategory = { id: string; canonicalCode: string; label: string; aliases: string[]; formatMapping?: { official?: string; tw?: string } }
+export type UnitMaster = { id: string; canonical: string; aliases: string[] }
+export type MonthMaster = { id: string; month: number; canonical: string; aliases: string[] }
+export type Account = { id: string; streamId: string; type: 'bank' | 'cash'; name: string; reference?: string; openingBalance: number }
+export type FundingStream = { id: string; name: string; totalAmount: number; receivedDate?: string; disbursementRef?: string; rkasFormat: 'official' | 'tw'; status: 'active' | 'unreconciled' }
+export type Reconciliation = { id: string; streamId: string; question: string; conclusion: 'separate_fund' | 'planning_ceiling' | 'old_error' | 'pending'; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string }
+export type SchoolIdentity = { schoolCode: string; receiptSchoolCode: string; schoolName: string; authority: string; office: string; city: string }
+export type Masters = { school: SchoolIdentity; officials: Official[]; decrees: Decree[]; expenseCodes: ExpenseCode[]; categories: ActivityCategory[]; units: UnitMaster[]; months: MonthMaster[]; accounts: Account[]; streams: FundingStream[]; reconciliations: Reconciliation[] }
