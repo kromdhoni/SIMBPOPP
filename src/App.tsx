@@ -27,6 +27,9 @@ import { PengaturanPage } from './pages/PengaturanPage'
 import { MasterDataPage } from './pages/MasterDataPage'
 import { loadMasters, saveMasters } from './lib/masters'
 import { migrateBudgetItems, planTotal, canTransition, snapshotSignatories } from './lib/rkas'
+import { buildRkasDoc } from './lib/docs/build-rkas'
+import { renderDocPdf, renderDocXlsx } from './lib/docs/render'
+import type { Audience } from './lib/docs/types'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -275,6 +278,26 @@ function App() {
     mutate({ ...data, planItems: data.planItems.map(x => x.id === item.id ? { ...x, reported } : x) },
       'UPDATE', 'budget_plan_item',
       (reported ? 'Tandai sudah dilaporkan: ' : 'Tandai belum dilaporkan: ') + item.description)
+  }
+
+  /* ----- generator RKAS (Fase 4b): DocBody → renderer → artifact+audit ----- */
+  const generateRkas = async (plan: BudgetPlan, format: 'pdf' | 'xlsx', audience: Audience) => {
+    try {
+      const items = data.planItems.filter(i => i.planId === plan.id)
+      const body = buildRkasDoc(plan, items, masters, audience)
+      const label = `RKAS-${plan.versionType}-${plan.year}`
+      if (format === 'pdf') await renderDocPdf(body, label)
+      else await renderDocXlsx(body, label)
+      const artifact = {
+        id: uid(), docType: 'rkas' as const, format, audience,
+        paramsSnapshot: `${plan.versionType} ${plan.year} · stream ${plan.streamId} · ${items.filter(i => i.level === 'item').length} item`,
+        generatedAt: new Date().toISOString(), generatedBy: user,
+      }
+      mutate({ ...data, artifacts: [artifact, ...data.artifacts] }, 'CREATE', 'document_artifact',
+        `RKAS ${plan.versionType} ${plan.year} · ${format} · ${audience}`)
+    } catch (e) {
+      alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e)))
+    }
   }
 
   const transitionPlan = (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => {
@@ -785,6 +808,7 @@ function App() {
           onCreatePlan={createPlan} onSavePlanItem={savePlanItem} onDeletePlanItem={deletePlanItem}
           onAddGroup={addPlanGroup} onTogglePlanItemReported={togglePlanItemReported}
           onTransitionPlan={transitionPlan} onCreatePerubahan={createPerubahan}
+          onGenerateRkas={generateRkas}
         />
       )
 

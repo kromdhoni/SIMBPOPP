@@ -27,13 +27,14 @@ export type RkasPageProps = {
   onTogglePlanItemReported: (item: BudgetPlanItem, reported: boolean) => void
   onTransitionPlan: (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => void
   onCreatePerubahan: (source: BudgetPlan) => void
+  onGenerateRkas: (plan: BudgetPlan, format: 'pdf' | 'xlsx', audience: import('../lib/docs/types').Audience) => void
 }
 
 export function RkasPage({
   sort, query, onQuery, canEdit, realizationOf, onToggleReported, onEdit, onDelete, onAdd,
   plans, planItems, masters, year, onMigrate,
   onCreatePlan, onSavePlanItem, onDeletePlanItem, onAddGroup, onTogglePlanItemReported,
-  onTransitionPlan, onCreatePerubahan,
+  onTransitionPlan, onCreatePerubahan, onGenerateRkas,
 }: RkasPageProps) {
   const [showPlanForm, setShowPlanForm] = useState(false)
   if (plans.length > 0) {
@@ -42,7 +43,8 @@ export function RkasPage({
         realizationOf={realizationOf}
         onCreatePlan={onCreatePlan} onSavePlanItem={onSavePlanItem} onDeletePlanItem={onDeletePlanItem}
         onAddGroup={onAddGroup} onToggleReported={onTogglePlanItemReported}
-        onTransitionPlan={onTransitionPlan} onCreatePerubahan={onCreatePerubahan} />
+        onTransitionPlan={onTransitionPlan} onCreatePerubahan={onCreatePerubahan}
+        onGenerateRkas={onGenerateRkas} />
     )
   }
   return (

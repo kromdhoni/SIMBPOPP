@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, Pencil, Trash2, Check, Clipboard, GitBranch, Send, ShieldCheck, Undo2, CopySlash, Ban } from 'lucide-react'
+import { Plus, Pencil, Trash2, Check, Clipboard, GitBranch, Send, ShieldCheck, Undo2, CopySlash, Ban, Download } from 'lucide-react'
 import type { BudgetPlan, BudgetPlanItem, Masters } from '../types'
 import { idr, uid, rupiahInput } from '../lib/format'
 import { buildTree, planTotal, allocSum, canTransition, snapshotSignatories } from '../lib/rkas'
+import type { Audience } from '../lib/docs/types'
 import { Field } from './ui'
 
 const STATUS_LABEL = { draft: 'Draft', submitted: 'Diajukan', approved: 'Ditujui', revoked: 'Dicabut' } as const
@@ -23,6 +24,7 @@ export type RkasPlannerProps = {
   onToggleReported: (item: BudgetPlanItem, reported: boolean) => void
   onTransitionPlan: (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => void
   onCreatePerubahan: (source: BudgetPlan) => void
+  onGenerateRkas: (plan: BudgetPlan, format: 'pdf' | 'xlsx', audience: Audience) => void
 }
 
 type ItemForm = {
@@ -92,9 +94,10 @@ export function PlanFormModal({ masters, year, onSubmit, onClose }: {
 export function RkasPlanner({
   plans, planItems, masters, year, canEdit, realizationOf,
   onCreatePlan, onSavePlanItem, onDeletePlanItem, onAddGroup, onToggleReported,
-  onTransitionPlan, onCreatePerubahan,
+  onTransitionPlan, onCreatePerubahan, onGenerateRkas,
 }: RkasPlannerProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [audience, setAudience] = useState<Audience>('internal')
   const [itemForm, setItemForm] = useState<ItemForm | null>(null)
   const [groupForm, setGroupForm] = useState<GroupForm | null>(null)
   const [showPlanForm, setShowPlanForm] = useState(false)
@@ -251,6 +254,13 @@ export function RkasPlanner({
               <button className="btn primary" onClick={() => openItem()}><Plus size={16} /> Tambah item</button>
             </>
           )}
+          {/* Generator dokumen (Fase 4b) — unduh = read-only, semua role boleh. */}
+          <select value={audience} onChange={e => setAudience(e.target.value as Audience)} aria-label="Audience dokumen" title="Varian audience (§6)">
+            <option value="internal">Internal</option>
+            <option value="dinas">Dinas</option>
+          </select>
+          <button className="btn ghost" onClick={() => onGenerateRkas(plan, 'pdf', audience)} title="Unduh PDF (arsip final)"><Download size={15} /> PDF</button>
+          <button className="btn ghost" onClick={() => onGenerateRkas(plan, 'xlsx', audience)} title="Unduh XLSX"><Clipboard size={15} /> XLSX</button>
           {sorted.length > 1 && (
             <select value={plan.id} onChange={e => setSelectedId(e.target.value)} aria-label="Pilih plan">
               {sorted.map(p => (
