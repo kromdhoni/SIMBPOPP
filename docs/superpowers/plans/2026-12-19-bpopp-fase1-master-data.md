@@ -169,7 +169,7 @@ export type SchoolIdentity = { schoolCode: string; receiptSchoolCode: string; sc
 export type Masters = { school: SchoolIdentity; officials: Official[]; decrees: Decree[]; expenseCodes: ExpenseCode[]; categories: ActivityCategory[]; units: UnitMaster[]; months: MonthMaster[]; accounts: Account[]; streams: FundingStream[]; reconciliations: Reconciliation[] }
 ```
 
-- [ ] **Step 4: Buat `src/lib/masters.ts`** — `MASTERS_KEY`, `defaultMasters` (seed nilai PERSIS di bawah), `mergeMasters` (pure: non-object → default; object → per-section: array sections dimenangkan jika `Array.isArray`, `school` di-merge `{...default.school, ...parsed.school}` jika object; section lain yang tidak valid → default), `loadMasters` (try/catch → `mergeMasters(JSON.parse(raw))`, tanpa key/rusak → `defaultMasters`), `saveMasters` (try/catch JSON.stringify). id entitas seed: `uid()` kecuali stream id固定 `'main'` dan `'legacy-52jt'`.
+- [ ] **Step 4: Buat `src/lib/masters.ts`** — `MASTERS_KEY`, `defaultMasters` (seed nilai PERSIS di bawah), `mergeMasters` (pure: non-object → default; object → per-section: array sections dimenangkan jika `Array.isArray`, `school` di-merge `{...default.school, ...parsed.school}` jika object; section lain yang tidak valid → default), `loadMasters` (try/catch → `mergeMasters(JSON.parse(raw))`, tanpa key/rusak → `defaultMasters`), `saveMasters` (try/catch JSON.stringify). id entitas seed: `uid()` kecuali stream id tetap `'main'` dan `'legacy-52jt'`.
 
 **Isi seed `defaultMasters` (nilai persis — keputusan user terdokumentasi):**
 - `school`: `{ schoolCode:'20540318', receiptSchoolCode:'SMK-YPM14', schoolName:'SMK YPM 14 SUMOBITO', authority:'DINAS PENDIDIKAN PROVINSI JAWA TIMUR', office:'CABANG DINAS WILAYAH KAB. JOMBANG', city:'Jombang' }`
