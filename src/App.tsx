@@ -45,7 +45,7 @@ function App() {
 
   const [data, setData] = useState<AppData>(loadData)
   const [settings, setSettings] = useState<AppSettings>(loadSettings)
-  const [masters, _setMasters] = useState<Masters>(loadMasters) // _setMasters dipakai mulai Task 3 (CRUD)
+  const [masters, setMasters] = useState<Masters>(loadMasters)
   const [draft, setDraft] = useState<AppSettings & { openingBalance: number }>(() => ({
     ...loadSettings(), openingBalance: loadData().openingBalance,
   }))
@@ -153,6 +153,10 @@ function App() {
   const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
   const mutate = (next: AppData, action: string, entity: string, detail: string) =>
     setData(log(next, user, role, action, entity, detail))
+  const mutateMasters = (next: Masters, action: string, entity: string, detail: string) => {
+    setMasters(next)
+    setData(d => log(d, user, role, action, entity, detail))
+  }
 
   const selectedDocIds = useMemo(() => {
     const raw = form.docIds !== undefined
@@ -633,7 +637,7 @@ function App() {
       )
 
       case 'Master Data': return (
-        <MasterDataPage masters={masters} />
+        <MasterDataPage masters={masters} canEdit={canEdit} onMutate={mutateMasters} />
       )
 
       default: return (
