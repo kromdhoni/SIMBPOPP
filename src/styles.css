@@ -335,6 +335,7 @@ th.sorted { color: var(--burgundy); }
    ========================================================================== */
 
 .grid-two { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 18px; }
+.grid-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
 
 .panel {
   background: var(--kertas);
@@ -1143,6 +1144,7 @@ footer {
 @media (max-width: 1180px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-two { grid-template-columns: 1fr; }
+  .grid-three { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 900px) {

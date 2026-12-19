@@ -4,7 +4,8 @@ import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, Doc
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
-import { dateInRange, buildBkuRows, type PdfMeta } from './lib/exports'
+import { dateInRange, type PdfMeta } from './lib/exports'
+import { buildBku } from './lib/ledger'
 import { loadSeen, saveSeen } from './lib/seenStages'
 import { roles } from './lib/constants'
 import { nav, bottomNav } from './components/nav'
@@ -544,7 +545,11 @@ function App() {
       : k === 'sisa' ? b.volume * b.unitPrice - realizationOf(b.id)
       : k === 'pct' ? (b.volume * b.unitPrice ? realizationOf(b.id) / (b.volume * b.unitPrice) : 0)
       : (b as any)[k], 1)
-  const bkuSort = useSortable(buildBkuRows(data.openingBalance, posted, dateFrom, dateTo), '0', (r, k) => r[Number(k) as 0 | 1 | 2 | 3 | 4], 1)
+  // BKU view otomatis (Fase 2): stream utama 'main'; buildBkuRows lama tetap ada di exports.ts.
+  const bkuView = useMemo(() => buildBku({
+    txs: tx, accounts: masters.accounts, receipts: data.receipts,
+    openingBalance: data.openingBalance, from: dateFrom, to: dateTo, streamId: 'main',
+  }), [tx, masters.accounts, data.receipts, data.openingBalance, dateFrom, dateTo])
   const disbSort = useSortable(filteredDisb, 'appliedDate')
   const invSort = useSortable(filteredInv, 'code', undefined, 1)
   const unrepSort = useSortable(unrealisasi, 'date')
@@ -706,9 +711,9 @@ function App() {
 
       case 'BKU': return (
         <BkuPage
-          sort={bkuSort} year={year} pdfMeta={pdfMeta}
+          view={bkuView} year={year} pdfMeta={pdfMeta}
           dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo}
-          postedCount={posted.length} current={current}
+          postedCount={posted.length}
         />
       )
 
