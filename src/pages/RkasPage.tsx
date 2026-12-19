@@ -1,7 +1,8 @@
-import { Plus, Check, Clipboard, Pencil, Trash2 } from 'lucide-react'
-import type { BudgetItem } from '../types'
+import { Plus, Check, Clipboard, Pencil, Trash2, GitBranch } from 'lucide-react'
+import type { BudgetItem, BudgetPlan, BudgetPlanItem, Masters } from '../types'
 import { idr } from '../lib/format'
 import { Empty, SearchBox, type SortResult } from '../components/ui'
+import { RkasPlanner } from '../components/RkasPlanner'
 
 export type RkasPageProps = {
   sort: SortResult<BudgetItem>
@@ -12,16 +13,31 @@ export type RkasPageProps = {
   onEdit: (id: string) => void
   onDelete: (id: string) => void
   onAdd: () => void
+  // Fase 4a: RKAS berversi — plan ada → planner; tidak ada → list legacy + migrasi.
+  plans: BudgetPlan[]
+  planItems: BudgetPlanItem[]
+  masters: Masters
+  year: number
+  onMigrate: () => void
 }
 
 export function RkasPage({
   sort, query, onQuery, canEdit, realizationOf, onToggleReported, onEdit, onDelete, onAdd,
+  plans, planItems, masters, year, onMigrate,
 }: RkasPageProps) {
+  if (plans.length > 0) {
+    return <RkasPlanner plans={plans} planItems={planItems} masters={masters} year={year} canEdit={canEdit} realizationOf={realizationOf} />
+  }
   return (
     <section className="panel animate-in">
       <div className="panel-head">
         <div><h3>Rencana Kegiatan dan Anggaran Sekolah</h3><p>Master komponen dapat disesuaikan dengan juknis resmi.</p></div>
         <div className="actions">
+          {canEdit && sort.sorted.length > 0 && (
+            <button className="btn ghost" onClick={onMigrate} title="Ubah list flat menjadi plan berversi (awal/perubahan); ID item dipertahankan">
+              <GitBranch size={16} /> Migrasi ke RKAS berversi
+            </button>
+          )}
           {canEdit && (
             <button className="btn primary" onClick={onAdd}>
               <Plus size={16} /> Tambah item

@@ -26,6 +26,7 @@ import { AuditTrailPage } from './pages/AuditTrailPage'
 import { PengaturanPage } from './pages/PengaturanPage'
 import { MasterDataPage } from './pages/MasterDataPage'
 import { loadMasters, saveMasters } from './lib/masters'
+import { migrateBudgetItems, planTotal } from './lib/rkas'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -228,6 +229,18 @@ function App() {
         ? data.inspections.map(x => x.id === next.id ? next : x)
         : [next, ...data.inspections]
     mutate({ ...data, inspections }, action, 'inspection', detail)
+  }
+
+  /* ----- RKAS berversi (Fase 4a): migrasi eksplisit, ID item dipertahankan ----- */
+  const migrateToPlans = () => {
+    const thisYear = data.budgets.filter(b => b.year === year)
+    if (!thisYear.length) return alert('Tidak ada item RKAS tahun ' + year + ' untuk dimigrasi.')
+    if (data.plans.length) return alert('RKAS berversi sudah ada — migrasi hanya sekali.')
+    if (!confirm('Migrasi ' + thisYear.length + ' item RKAS menjadi plan berversi? ID item dipertahankan agar realisasi tetap tertaut; data lama tidak dihapus.')) return
+    const { plan, items } = migrateBudgetItems({ budgets: thisYear, year, streamId: 'main', categories: masters.categories })
+    const total = planTotal(items)
+    mutate({ ...data, plans: [plan, ...data.plans], planItems: [...items, ...data.planItems] },
+      'CREATE', 'budget_plan', `Migrasi RKAS ${year} · ${thisYear.length} item · total ${idr(total)}`)
   }
 
   const deleteReceipt = (id: string, linkedTxIds: string[]) => {
@@ -706,6 +719,8 @@ function App() {
           realizationOf={realizationOf} onToggleReported={markBudgetReported}
           onEdit={id => startEdit('budget', id)} onDelete={id => removeItem('budget', id)}
           onAdd={() => { setForm({}); setEditKind(null); setEditId(null); setShow(true) }}
+          plans={data.plans} planItems={data.planItems} masters={masters} year={year}
+          onMigrate={migrateToPlans}
         />
       )
 
