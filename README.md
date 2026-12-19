@@ -49,8 +49,10 @@ Alamat akan berbentuk `https://PROJECT_ID.web.app`. Deployment hanya dilakukan s
 ## Struktur
 - `src/App.tsx`: halaman dan alur UI MVP.
 - `src/types.ts`: tipe data.
+- `src/pages/MasterDataPage.tsx`: halaman Master Data (identitas, pejabat, SK, kategori, aliran dana, akun).
 - `src/lib/format.ts`: format Rupiah dan perhitungan saldo.
-- `src/lib/store.ts`: penyimpanan demo lokal dan audit UI.
+- `src/lib/store.ts`: penyimpanan demo lokal dan audit UI (key `simbopp-ypm-data`).
+- `src/lib/masters.ts`: master data BPOPP (key `simbopp-ypm-masters-v1`; seed keputusan user, merge backward-compatible).
 - `src/lib/firebase.ts`: inisialisasi Firebase SDK.
 - `firestore.rules`, `storage.rules`: baseline aturan akses yang wajib ditinjau dan diuji.
 - `firebase.json`, `firestore.indexes.json`: konfigurasi deploy.
