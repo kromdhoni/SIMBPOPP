@@ -54,6 +54,7 @@ Alamat akan berbentuk `https://PROJECT_ID.web.app`. Deployment hanya dilakukan s
 - `src/pages/RpkBapkPage.tsx`: halaman RPK & BAPK (penutupan kas + pemeriksaan kas bulanan).
 - `src/components/RkasPlanner.tsx`: planner RKAS berversi (pohon item, alokasi, alur status).
 - `src/lib/rkas.ts`: logika RKAS berversi (migrasi ID-preserving, pohon, transisi, snapshot penand tangan).
+- `src/lib/docs/`: generator dokumen (builder `build-*.ts` murni → `DocBody`; `render.ts` PDF/XLSX/DOCX; audience internal/dinas; `docx` lazy-load).
 - `src/lib/format.ts`: format Rupiah dan perhitungan saldo.
 - `src/lib/receipts.ts`: logika kuitansi (terbilang, nomor SEQ global per tahun, derivasi komponen BBJ/BM).
 - `src/lib/ledger.ts`: view BKU otomatis per bulan + derivasi stream/akun transaksi.
