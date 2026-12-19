@@ -51,9 +51,11 @@ Alamat akan berbentuk `https://PROJECT_ID.web.app`. Deployment hanya dilakukan s
 - `src/types.ts`: tipe data.
 - `src/pages/MasterDataPage.tsx`: halaman Master Data (identitas, pejabat, SK, kategori, aliran dana, akun).
 - `src/pages/KuitansiPage.tsx`: halaman Kuitansi (wizard draft, tanda tangan, lunas).
+- `src/pages/RpkBapkPage.tsx`: halaman RPK & BAPK (penutupan kas + pemeriksaan kas bulanan).
 - `src/lib/format.ts`: format Rupiah dan perhitungan saldo.
 - `src/lib/receipts.ts`: logika kuitansi (terbilang, nomor SEQ global per tahun, derivasi komponen BBJ/BM).
 - `src/lib/ledger.ts`: view BKU otomatis per bulan + derivasi stream/akun transaksi.
+- `src/lib/closing.ts`: logika RPK/BAPK (pecaahan uang, narasi terpilang, SK per periode, saldo akhir bulan).
 - `src/lib/store.ts`: penyimpanan demo lokal dan audit UI (key `simbopp-ypm-data-v1`).
 - `src/lib/masters.ts`: master data BPOPP (key `simbopp-ypm-masters-v1`; seed keputusan user, merge backward-compatible).
 - `src/lib/firebase.ts`: inisialisasi Firebase SDK.
