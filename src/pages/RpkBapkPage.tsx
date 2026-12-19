@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Plus, FileSignature, Trash2 } from 'lucide-react'
+import { Plus, FileSignature, Trash2, Download } from 'lucide-react'
 import type { CashClosing, CashInspection, Transaction, Account, Masters, PaperDenom } from '../types'
 import { idr, today, uid, rupiahInput } from '../lib/format'
 import { buildBku } from '../lib/ledger'
 import { DENOMS, closingTotals, previousClosingDate, bapkNarrative, pickDecrees, balanceAtMonthEnd } from '../lib/closing'
+import type { Audience } from '../lib/docs/types'
 import { Field } from '../components/ui'
 
 const MONTH_NAMES_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
@@ -20,6 +21,8 @@ export type RpkBapkPageProps = {
   canEdit: boolean
   saveClosing: (next: CashClosing, action: 'CREATE' | 'UPDATE' | 'DELETE', detail: string) => void
   saveInspection: (next: CashInspection, action: 'CREATE' | 'UPDATE' | 'DELETE', detail: string) => void
+  onGenerateRpk: (c: CashClosing, format: 'pdf' | 'xlsx', audience: Audience) => void
+  onGenerateBapk: (x: CashInspection, format: 'pdf' | 'xlsx', audience: Audience) => void
 }
 
 /* ---- state form penutupan (RPK) ---- */
@@ -46,11 +49,12 @@ type InspForm = {
   cash: string; bankBalance: string; activityAdvance: string; taxUnpaid: string
 }
 
-export function RpkBapkPage({ closings, inspections, tx, accounts, openingBalance, masters, year, canEdit, saveClosing, saveInspection }: RpkBapkPageProps) {
+export function RpkBapkPage({ closings, inspections, tx, accounts, openingBalance, masters, year, canEdit, saveClosing, saveInspection, onGenerateRpk, onGenerateBapk }: RpkBapkPageProps) {
   const [closingForm, setClosingForm] = useState<ClosingForm | null>(null)
   const [closingDetail, setClosingDetail] = useState<string | null>(null)
   const [inspForm, setInspForm] = useState<InspForm | null>(null)
   const [inspDetail, setInspDetail] = useState<string | null>(null)
+  const [audience, setAudience] = useState<Audience>('internal')
 
   /* View BKU bulan berjalan — sumber a/b/c (isian otomatis dari ledger). */
   const bku = useMemo(() => buildBku({ txs: tx, accounts, receipts: [], openingBalance: 0, streamId: 'main' }), [tx, accounts])
@@ -368,6 +372,17 @@ export function RpkBapkPage({ closings, inspections, tx, accounts, openingBalanc
                 <FileSignature size={15} /> Tandai ditandatangani
               </button>
             )}
+            <h4 style={{ margin: '12px 0 6px' }}>Unduh dokumen (RPK)</h4>
+            <div className="grid-two">
+              <select value={audience} onChange={e => setAudience(e.target.value as Audience)} aria-label="Audience dokumen">
+                <option value="internal">Internal</option>
+                <option value="dinas">Dinas</option>
+              </select>
+              <div className="actions">
+                <button className="btn ghost" onClick={() => onGenerateRpk(detailClosing, 'pdf', audience)}><Download size={15} /> PDF</button>
+                <button className="btn ghost" onClick={() => onGenerateRpk(detailClosing, 'xlsx', audience)}><Download size={15} /> XLSX</button>
+              </div>
+            </div>
             <button className="btn ghost full" onClick={() => setClosingDetail(null)}>Tutup</button>
           </div>
         </div>
@@ -522,6 +537,17 @@ export function RpkBapkPage({ closings, inspections, tx, accounts, openingBalanc
                 <FileSignature size={15} /> Tandai ditandatangani
               </button>
             )}
+            <h4 style={{ margin: '12px 0 6px' }}>Unduh dokumen (BAPK)</h4>
+            <div className="grid-two">
+              <select value={audience} onChange={e => setAudience(e.target.value as Audience)} aria-label="Audience dokumen">
+                <option value="internal">Internal</option>
+                <option value="dinas">Dinas</option>
+              </select>
+              <div className="actions">
+                <button className="btn ghost" onClick={() => onGenerateBapk(detailInsp, 'pdf', audience)}><Download size={15} /> PDF</button>
+                <button className="btn ghost" onClick={() => onGenerateBapk(detailInsp, 'xlsx', audience)}><Download size={15} /> XLSX</button>
+              </div>
+            </div>
             <button className="btn ghost full" onClick={() => setInspDetail(null)}>Tutup</button>
           </div>
         </div>

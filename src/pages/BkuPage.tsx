@@ -1,16 +1,18 @@
+import { useState } from 'react'
 import { Download, FileText, Clipboard } from 'lucide-react'
 import { idr } from '../lib/format'
-import { exportCsv, exportPdf, exportXlsx, type PdfMeta } from '../lib/exports'
+import { exportCsv } from '../lib/exports'
 import type { BkuView } from '../lib/ledger'
+import type { Audience } from '../lib/docs/types'
 import { PeriodFilter, Empty } from '../components/ui'
 
 export type BkuPageProps = {
   view: BkuView
   year: number
-  pdfMeta: PdfMeta
   dateFrom?: string; dateTo?: string
   onDateFrom: (v?: string) => void; onDateTo: (v?: string) => void
   postedCount: number
+  onGenerateBku: (format: 'pdf' | 'xlsx', audience: Audience) => void
 }
 
 /* Baris datar untuk ekspor: bulan + tanggal + NO BUKTI + uraian + penerimaan/pengeluaran/saldo. */
@@ -23,23 +25,23 @@ const flatten = (view: BkuView): (string | number)[][] => {
   return rows
 }
 
-export function BkuPage({ view, year, pdfMeta, dateFrom, dateTo, onDateFrom, onDateTo, postedCount }: BkuPageProps) {
-  const header = ['Tanggal', 'No Bukti', 'Uraian', 'Penerimaan', 'Pengeluaran', 'Saldo']
+export function BkuPage({ view, year, dateFrom, dateTo, onDateFrom, onDateTo, postedCount, onGenerateBku }: BkuPageProps) {
+  const [audience, setAudience] = useState<Audience>('internal')
   const flat = flatten(view)
   return (
     <section className="panel animate-in">
       <div className="panel-head">
         <div><h3>Buku Kas Umum (otomatis)</h3><p>View atas transaksi posted per bulan — tidak ada input terpisah. Kolom NO BUKTI menampilkan nomor kuitansi tertaut.</p></div>
         <div className="actions">
+          <select value={audience} onChange={e => setAudience(e.target.value as Audience)} aria-label="Audience dokumen" title="Varian audience (§6)">
+            <option value="internal">Internal</option>
+            <option value="dinas">Dinas</option>
+          </select>
           <button className="btn ghost" onClick={() => exportCsv(
             flat.map(r => ({ tanggal: r[0], no_bukti: r[1], uraian: r[2], penerimaan: r[3], pengeluaran: r[4], saldo: r[5] })),
             'bku-' + year)}><Download size={16} /> CSV</button>
-          <button className="btn ghost" onClick={() => exportPdf(
-            'Buku Kas Umum ' + year, header,
-            flat.map(r => [String(r[0]), String(r[1]), String(r[2]), r[3] ? idr(r[3] as number) : '', r[4] ? idr(r[4] as number) : '', idr(r[5] as number)]),
-            'bku-' + year, pdfMeta)}><FileText size={16} /> PDF</button>
-          <button className="btn ghost" onClick={() => exportXlsx(
-            'BKU ' + year, header, flat, 'bku-' + year)}><Clipboard size={16} /> XLSX</button>
+          <button className="btn ghost" onClick={() => onGenerateBku('pdf', audience)} title="Unduh PDF dokumen resmi (kop + blok sah)"><FileText size={16} /> PDF</button>
+          <button className="btn ghost" onClick={() => onGenerateBku('xlsx', audience)} title="Unduh XLSX dokumen resmi"><Clipboard size={16} /> XLSX</button>
         </div>
       </div>
       <PeriodFilter from={dateFrom} to={dateTo} onFrom={onDateFrom} onTo={onDateTo} />

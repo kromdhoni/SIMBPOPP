@@ -29,6 +29,9 @@ import { loadMasters, saveMasters } from './lib/masters'
 import { migrateBudgetItems, planTotal, canTransition, snapshotSignatories } from './lib/rkas'
 import { buildRkasDoc } from './lib/docs/build-rkas'
 import { buildKuitansiDoc, type KuitansiApprovers } from './lib/docs/build-kuitansi'
+import { buildBkuDoc } from './lib/docs/build-bku'
+import { buildRpkDoc } from './lib/docs/build-rpk'
+import { buildBapkDoc } from './lib/docs/build-bapk'
 import { renderDocPdf, renderDocXlsx, renderKuitansiDocx } from './lib/docs/render'
 import type { Audience } from './lib/docs/types'
 import { firebaseConfigured } from './lib/firebase'
@@ -330,6 +333,42 @@ function App() {
     } catch (e) {
       alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e)))
     }
+  }
+
+  /* ----- generator BKU/RPK/BAPK (Fase 4b) ----- */
+  const recordArtifact = (docType: 'bku' | 'rpk' | 'bapk', format: 'pdf' | 'xlsx', audience: Audience, paramsSnapshot: string, detail: string) => {
+    const artifact = { id: uid(), docType, format, audience, paramsSnapshot, generatedAt: new Date().toISOString(), generatedBy: user }
+    mutate({ ...data, artifacts: [artifact, ...data.artifacts] }, 'CREATE', 'document_artifact', detail)
+  }
+
+  const generateBku = async (format: 'pdf' | 'xlsx', audience: Audience) => {
+    try {
+      const body = buildBkuDoc(bkuView, year, masters.school, audience)
+      const label = 'BKU-' + year
+      if (format === 'pdf') await renderDocPdf(body, label)
+      else await renderDocXlsx(body, label)
+      recordArtifact('bku', format, audience, `BKU ${year} · stream main`, `BKU ${year} · ${format} · ${audience}`)
+    } catch (e) { alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e))) }
+  }
+
+  const generateRpk = async (c: CashClosing, format: 'pdf' | 'xlsx', audience: Audience) => {
+    try {
+      const body = buildRpkDoc(c, masters.school, audience)
+      const label = 'RPK-' + c.year + '-' + String(c.month).padStart(2, '0')
+      if (format === 'pdf') await renderDocPdf(body, label)
+      else await renderDocXlsx(body, label)
+      recordArtifact('rpk', format, audience, `RPK ${c.year}-${c.month} · total ${idr(c.total)}`, `RPK ${c.year}-${String(c.month).padStart(2, '0')} · ${format} · ${audience}`)
+    } catch (e) { alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e))) }
+  }
+
+  const generateBapk = async (x: CashInspection, format: 'pdf' | 'xlsx', audience: Audience) => {
+    try {
+      const body = buildBapkDoc(x, masters.school, audience)
+      const label = 'BAPK-' + x.year + '-' + String(x.month).padStart(2, '0')
+      if (format === 'pdf') await renderDocPdf(body, label)
+      else await renderDocXlsx(body, label)
+      recordArtifact('bapk', format, audience, `BAPK ${x.year}-${x.month} · selisih ${idr(x.difference)}`, `BAPK ${x.year}-${String(x.month).padStart(2, '0')} · ${format} · ${audience}`)
+    } catch (e) { alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e))) }
   }
 
   const transitionPlan = (plan: BudgetPlan, to: BudgetPlan['status'], detail: string) => {
@@ -875,14 +914,15 @@ function App() {
           tx={tx} accounts={masters.accounts} openingBalance={data.openingBalance}
           masters={masters} year={year} canEdit={canEdit}
           saveClosing={saveClosing} saveInspection={saveInspection}
+          onGenerateRpk={generateRpk} onGenerateBapk={generateBapk}
         />
       )
 
       case 'BKU': return (
         <BkuPage
-          view={bkuView} year={year} pdfMeta={pdfMeta}
+          view={bkuView} year={year}
           dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo}
-          postedCount={posted.length}
+          postedCount={posted.length} onGenerateBku={generateBku}
         />
       )
 
