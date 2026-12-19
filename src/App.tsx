@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing, CashInspection, BudgetPlan, BudgetPlanItem } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover, CashClosing, CashInspection, BudgetPlan, BudgetPlanItem, Anomaly } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
@@ -17,6 +17,7 @@ import { RkasPage } from './pages/RkasPage'
 import { TransaksiPage } from './pages/TransaksiPage'
 import { KuitansiPage } from './pages/KuitansiPage'
 import { RpkBapkPage } from './pages/RpkBapkPage'
+import { AnomaliPage } from './pages/AnomaliPage'
 import { BkuPage } from './pages/BkuPage'
 import { PencairanPage } from './pages/PencairanPage'
 import { InventarisPage } from './pages/InventarisPage'
@@ -32,8 +33,10 @@ import { buildKuitansiDoc, type KuitansiApprovers } from './lib/docs/build-kuita
 import { buildBkuDoc } from './lib/docs/build-bku'
 import { buildRpkDoc } from './lib/docs/build-rpk'
 import { buildBapkDoc } from './lib/docs/build-bapk'
+import { buildAnomaliDoc } from './lib/docs/build-anomali'
 import { renderDocPdf, renderDocXlsx, renderKuitansiDocx } from './lib/docs/render'
 import type { Audience } from './lib/docs/types'
+import { runValidation, dedupKey, type ValidateCtx } from './lib/validate/finding'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
 
@@ -337,7 +340,7 @@ function App() {
   }
 
   /* ----- generator BKU/RPK/BAPK (Fase 4b) ----- */
-  const recordArtifact = (docType: 'bku' | 'rpk' | 'bapk', format: 'pdf' | 'xlsx', audience: Audience, paramsSnapshot: string, detail: string) => {
+  const recordArtifact = (docType: 'bku' | 'rpk' | 'bapk' | 'anomali', format: 'pdf' | 'xlsx', audience: Audience, paramsSnapshot: string, detail: string) => {
     const artifact = { id: uid(), docType, format, audience, paramsSnapshot, generatedAt: new Date().toISOString(), generatedBy: user }
     mutate({ ...data, artifacts: [artifact, ...data.artifacts] }, 'CREATE', 'document_artifact', detail)
   }
@@ -369,6 +372,46 @@ function App() {
       if (format === 'pdf') await renderDocPdf(body, label)
       else await renderDocXlsx(body, label)
       recordArtifact('bapk', format, audience, `BAPK ${x.year}-${x.month} · selisih ${idr(x.difference)}`, `BAPK ${x.year}-${String(x.month).padStart(2, '0')} · ${format} · ${audience}`)
+    } catch (e) { alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e))) }
+  }
+
+  /* ----- mesin validasi R1–R15 (Fase 5): MENANDAI, tidak memperbaiki data ----- */
+  const runPemeriksaan = () => {
+    const ctx: ValidateCtx = { data, masters, year, bku: bkuView }
+    const findings = runValidation(ctx)
+    const byKey = new Map(data.anomalies.map(a => [dedupKey(a), a]))
+    const now = new Date().toISOString()
+    const next = [...data.anomalies]
+    let added = 0, updated = 0
+    for (const f of findings) {
+      const k = dedupKey(f)
+      const existing = byKey.get(k)
+      if (existing && (existing.status === 'open' || existing.status === 'reviewed')) {
+        const idx = next.findIndex(a => a.id === existing.id)
+        if (idx >= 0) next[idx] = { ...existing, detectedAt: now, evidence: f.evidence }
+        updated++
+      } else if (!existing) {
+        next.unshift({ id: uid(), ruleCode: f.ruleCode, severity: f.severity, entityRefs: f.entityRefs, message: f.message, evidence: f.evidence, detectedAt: now, status: 'open', detectedBy: 'system' })
+        added++
+      }
+      // existing reviewed/exempted/fixed → dibiarkan (riwayat tinjauan pengguna)
+    }
+    mutate({ ...data, anomalies: next }, 'RUN_VALIDATION', 'anomaly', `Periksa Pembukuan · ${findings.length} temuan (${added} baru, ${updated} diperbarui)`)
+    setToast(`Periksa Pembukuan: ${findings.length} temuan — ${added} baru, ${updated} diperbarui`)
+  }
+
+  const reviewAnomaly = (id: string, status: Anomaly['status'], note?: string) => {
+    mutate({ ...data, anomalies: data.anomalies.map(a => a.id === id ? { ...a, status, resolutionNote: note || a.resolutionNote } : a) },
+      'UPDATE', 'anomaly', `Anomali ${id.slice(0, 8)} → ${status}`)
+  }
+
+  const exportAnomali = async (format: 'pdf' | 'xlsx', audience: Audience) => {
+    try {
+      const body = buildAnomaliDoc(data.anomalies, masters.school, audience, year)
+      const label = 'Daftar-Anomali-' + year
+      if (format === 'pdf') await renderDocPdf(body, label)
+      else await renderDocXlsx(body, label)
+      recordArtifact('anomali', format, audience, `${data.anomalies.length} temuan`, `Daftar anomali ${year} · ${format} · ${audience}`)
     } catch (e) { alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e))) }
   }
 
@@ -916,6 +959,13 @@ function App() {
           masters={masters} year={year} canEdit={canEdit}
           saveClosing={saveClosing} saveInspection={saveInspection}
           onGenerateRpk={generateRpk} onGenerateBapk={generateBapk}
+        />
+      )
+
+      case 'Anomali': return (
+        <AnomaliPage
+          anomalies={data.anomalies} year={year} canEdit={canEdit}
+          onRun={runPemeriksaan} onReview={reviewAnomaly} onExport={exportAnomali}
         />
       )
 

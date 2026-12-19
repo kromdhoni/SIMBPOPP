@@ -53,7 +53,7 @@ export type ReceiptNumberSegments = { seq:number; schoolCode:string; program:'BP
 export type ReceiptApprover = { role:string; name:string }
 export type ReceiptLine = { id:string; receiptId:string; description:string; qty:number; unit:string; unitPrice:number; subtotal:number; transactionId?:string }
 export type Receipt = { id:string; number:string; numberSegments:ReceiptNumberSegments; component:'BBJ'|'BM'; categoryId?:string; amount:number; amountInWords:string; date:string; settleDate?:string; payerName:string; providerName:string; providerOnBehalfOf?:string; approverSnapshot?:ReceiptApprover[]; status:'draft'|'signed'|'settled'; lines:ReceiptLine[]; importSource?:string }
-export type Page = 'Dashboard' | 'RKAS' | 'Transaksi' | 'Kuitansi' | 'RPK & BAPK' | 'BKU' | 'Pencairan' | 'Pengadaan & Inventaris' | 'Arsip Digital' | 'Laporan' | 'Audit Trail' | 'Pengaturan' | 'Master Data'
+export type Page = 'Dashboard' | 'RKAS' | 'Transaksi' | 'Kuitansi' | 'RPK & BAPK' | 'BKU' | 'Anomali' | 'Pencairan' | 'Pengadaan & Inventaris' | 'Arsip Digital' | 'Laporan' | 'Audit Trail' | 'Pengaturan' | 'Master Data'
 export type EditKind = 'budget' | 'transaction' | 'disbursement' | 'inventory'
 // ---- Master data (Fase 1 modul BPOPP) ----
 export type OfficialRole = 'kepala_sekolah' | 'bendahara_bopp' | 'bendahara_pengeluaran_pembantu' | 'pemeriksa' | 'kepala_cabang' | 'operator'
