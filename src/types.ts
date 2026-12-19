@@ -11,7 +11,22 @@ export interface DocumentItem { id:string; name:string; category:string; date:st
 export interface AuditItem { id:string; at:string; actor:string; role:string; action:string; entity:string; detail:string }
 export interface AppData { budgets:BudgetItem[]; transactions:Transaction[]; disbursements:Disbursement[]; inventory:InventoryItem[]; documents:DocumentItem[]; audit:AuditItem[]; openingBalance:number
   // Fase 2: receipts + counter SEQ global per tahun (nomor terbit tidak dipakai ulang):
-  receipts:Receipt[]; receiptCounters:{ year:number; lastSeq:number }[] }
+  receipts:Receipt[]; receiptCounters:{ year:number; lastSeq:number }[]
+  // Fase 3: penutupan kas (RPK) + pemeriksaan kas (BAPK) per bulan:
+  closings:CashClosing[]; inspections:CashInspection[] }
+// ---- RPK & BAPK (Fase 3 modul BPOPP) ----
+export type PaperDenom = { denom:number; count:number }
+export type CashClosing = { id:string; year:number; month:number; streamId:string; closingDate:string; closingOfficer:string; previousClosingDate?:string
+  receiptsTotal:number; expensesTotal:number; bkuBalance:number; cashBalance:number
+  paper:PaperDenom[]; coins:number; bankBalance:number; activityAdvance:number; taxUnpaid:number
+  paperTotal:number; subTotal:number; total:number; difference:number; differenceExplanation?:string
+  status:'draft'|'signed'; signedAt?:string; importSource?:string }
+export type CashInspection = { id:string; year:number; month:number; streamId:string; inspectionDate:string
+  inspector:string; inspectorDecreeId?:string; treasurer:string; treasurerDecreeId?:string
+  cash:number; bankBalance:number; activityAdvance:number; taxUnpaid:number
+  balancePerCash:number; balancePerBku:number; difference:number; narrative:string
+  signatureSnapshot:{ inspector:string; treasurer:string }
+  status:'draft'|'signed'; signedAt?:string; importSource?:string }
 // ---- Kuitansi (Fase 2 modul BPOPP) ----
 export type ReceiptNumberSegments = { seq:number; schoolCode:string; program:'BPOPP'; component:'BBJ'|'BM'; monthRoman:string; year:number }
 export type ReceiptApprover = { role:string; name:string }

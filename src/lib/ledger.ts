@@ -24,7 +24,7 @@ export function accountTypeFor(tx: Transaction, accounts: Account[]): 'bank' | '
   return (tx.method || '').trim().toLowerCase() === 'tunai' ? 'cash' : 'bank'
 }
 
-const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+export const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 export type BkuLine = { date: string; noBukti: string; uraian: string; penerimaan: number; pengeluaran: number; saldo: number }
 export type BkuMonth = { month: number; canonical: string; rows: BkuLine[]; income: number; expense: number; saldoAwal: number; saldoAkhir: number }

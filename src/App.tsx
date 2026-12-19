@@ -38,6 +38,8 @@ const blank: AppData = {
   audit: [],
   receipts: [],
   receiptCounters: [],
+  closings: [],
+  inspections: [],
 }
 
 function App() {

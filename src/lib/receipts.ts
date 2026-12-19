@@ -39,10 +39,13 @@ function below1000(n: number): string {
   return parts.join(' ')
 }
 
-/** Nominal Rupiah (integer ≥ 0) → terbilang Indonesia, mis. 236732832 → "dua ratus tiga puluh enam juta ...". */
-export function rupiahTerbilang(n: number): string {
-  if (!Number.isFinite(n) || !Number.isInteger(n)) throw new RangeError('rupiahTerbilang: bilangan bulat diperlukan')
-  if (n < 0) throw new RangeError('rupiahTerbilang: negatif tidak valid')
+/**
+ * Bilangan bulat ≥ 0 → kata Indonesia (dipakai terbilang Rupiah & tanggal/narasi BAPK).
+ * 0 → "nol"; negatif/non-integer → RangeError.
+ */
+export function numberToWords(n: number): string {
+  if (!Number.isFinite(n) || !Number.isInteger(n)) throw new RangeError('numberToWords: bilangan bulat diperlukan')
+  if (n < 0) throw new RangeError('numberToWords: negatif tidak valid')
   if (n === 0) return 'nol'
   const parts: string[] = []
   let rest = n
@@ -57,6 +60,11 @@ export function rupiahTerbilang(n: number): string {
   }
   if (rest > 0) parts.push(below1000(rest))
   return parts.join(' ')
+}
+
+/** Nominal Rupiah (integer ≥ 0) → terbilang Indonesia, mis. 236732832 → "dua ratus tiga puluh enam juta ...". */
+export function rupiahTerbilang(n: number): string {
+  return numberToWords(n)
 }
 
 const ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
