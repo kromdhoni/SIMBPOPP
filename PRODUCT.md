@@ -41,7 +41,7 @@ Aplikasi administrasi internal sekolah — **bukan** pengganti aplikasi resmi BP
 
 **Batasan teknis yang harus dipertahankan:**
 - React 19 + Vite 6 + TypeScript; `src/App.tsx` sebagai entry & pemilik state, halaman di `src/pages/`, komponen di `src/components/`, helper di `src/lib/`; CSS global di `src/styles.css`.
-- Firebase Auth (email/password) sudah terhubung; data masih localStorage — dua key terpisah: `simbopp-ypm-data` (transaksi & dokumen) dan `simbopp-ypm-masters-v1` (master data; merge backward-compatible, reset data tidak menghapus masters).
+- Firebase Auth (email/password) sudah terhubung; data masih localStorage — dua key terpisah: `simbopp-ypm-data-v1` (transaksi & dokumen) dan `simbopp-ypm-masters-v1` (master data; merge backward-compatible, reset data tidak menghapus masters).
 - Tanpa backend; tidak boleh menambah dependensi berat atau memindahkan state ke layanan baru dalam pekerjaan desain ini.
 - Format Rupiah tanpa desimal; input numerik diparse aman (tidak boleh negatif).
 - Antarmuka berbahasa Indonesia; istilah keuangan memakai nomenklatur BPOPP.
