@@ -88,6 +88,20 @@ describe('R11 — narasi vs kalender nyata', () => {
   it('narasi benar → 0', () => {
     expect(only(ctx({ inspections: [insp({ inspectionDate: '2026-06-30', narrative: bapkNarrative('2026-06-30') })] }), 'R11')).toHaveLength(0)
   })
+  it('format SUMBER (placeholder "Hari ini,") hari benar → 0 (R11 cari nama hari, bukan kata pertama)', () => {
+    const nar = 'Pada hari ini Hari ini, Selasa Tanggal  Tiga Puluh Bulan Juni Tahun Dua Ribu Dua Puluh Enam, yang bertanda tangan di bawah ini :'
+    expect(only(ctx({ inspections: [insp({ inspectionDate: '2026-06-30', narrative: nar })] }), 'R11')).toHaveLength(0)
+  })
+  it('format SUMBER hari SALAH (Senin utk 30 Jun=Selasa) → warning', () => {
+    const nar = 'Pada hari ini Hari ini, Senin Tanggal Tiga Puluh Bulan Juni Tahun Dua Ribu Dua Puluh Enam, yang bertanda tangan di bawah ini :'
+    const f = only(ctx({ inspections: [insp({ inspectionDate: '2026-06-30', narrative: nar })] }), 'R11')
+    expect(f).toHaveLength(1)
+    expect(f[0].severity).toBe('warning')
+  })
+  it('narasi tanpa nama hari → dilewati (0 temuan, tidak melempar)', () => {
+    const f = only(ctx({ inspections: [insp({ inspectionDate: '2026-06-30', narrative: 'Berita acara pemeriksaan kas.' })] }), 'R11')
+    expect(f).toHaveLength(0)
+  })
 })
 
 describe('R12 — identitas penand tangan vs master', () => {
