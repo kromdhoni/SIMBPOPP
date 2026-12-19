@@ -1,6 +1,7 @@
 import type { AppData, Masters, RuleCode } from '../../types'
 import type { BkuView } from '../ledger'
 import { rulesKuitansi } from './rules-kuitansi'
+import { rulesLedger } from './rules-ledger'
 
 /* ==========================================================================
    FASE 5 — ORKESTRATOR VALIDASI.
@@ -20,8 +21,8 @@ export type ValidateCtx = { data: AppData; masters: Masters; year: number; bku: 
 
 export type Rule = (ctx: ValidateCtx) => Finding[]
 
-/** Registri aturan — tumbuh di Task 2 (R2/R5/R6/R7/R8) & Task 3 (R9–R15). */
-export const ALL_RULES: Rule[] = [...rulesKuitansi]
+/** Registri aturan — tumbuh di Task 3 (R9–R15). */
+export const ALL_RULES: Rule[] = [...rulesKuitansi, ...rulesLedger]
 
 /** Kunci dedup stabil: ruleCode + entityRefs (terurut) + message. */
 export function dedupKey(f: Finding): string {
