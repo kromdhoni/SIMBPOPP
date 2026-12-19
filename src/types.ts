@@ -13,7 +13,19 @@ export interface AppData { budgets:BudgetItem[]; transactions:Transaction[]; dis
   // Fase 2: receipts + counter SEQ global per tahun (nomor terbit tidak dipakai ulang):
   receipts:Receipt[]; receiptCounters:{ year:number; lastSeq:number }[]
   // Fase 3: penutupan kas (RPK) + pemeriksaan kas (BAPK) per bulan:
-  closings:CashClosing[]; inspections:CashInspection[] }
+  closings:CashClosing[]; inspections:CashInspection[]
+  // Fase 4a: RKAS berversi (lapisan di atas BudgetItem; ID item migrasi dipertahankan):
+  plans:BudgetPlan[]; planItems:BudgetPlanItem[] }
+// ---- RKAS berversi (Fase 4a modul BPOPP) ----
+export type BudgetPlanSignatory = { role:string; name:string; nip?:string }
+export type BudgetPlan = { id:string; year:number; streamId:string; format:'official'|'tw'; versionType:'awal'|'perubahan'; supersedesId?:string
+  status:'draft'|'submitted'|'approved'|'revoked'; approvedAt?:string
+  signatoriesSnapshot:BudgetPlanSignatory[]; semesterLabel?:string; note?:string }
+export type BudgetPlanItem = { id:string; planId:string; parentItemId?:string; level:'group'|'code'|'item'
+  groupLabel?:string; expenseCodeId?:string; categoryId?:string
+  description:string; volume:number; unit:string; unitPrice:number; amount:number
+  allocations:{ tw:number; amount:number }[]; monthAllocations?:{ month:number; amount:number }[]
+  reported:boolean; importSource?:string }
 // ---- RPK & BAPK (Fase 3 modul BPOPP) ----
 export type PaperDenom = { denom:number; count:number }
 export type CashClosing = { id:string; year:number; month:number; streamId:string; closingDate:string; closingOfficer:string; previousClosingDate?:string

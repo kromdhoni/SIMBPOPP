@@ -86,7 +86,7 @@ describe('merge & load/save', () => {
   it('Review Focus #4: saveData (key data) tidak menyentuh key masters', async () => {
     const { saveData } = await import('./store')
     saveMasters({ ...defaultMasters, school: { ...defaultMasters.school, city: 'TestCity' } })
-    saveData({ openingBalance: 0, budgets: [], transactions: [], disbursements: [], inventory: [], documents: [], audit: [], receipts: [], receiptCounters: [], closings: [], inspections: [] })
+    saveData({ openingBalance: 0, budgets: [], transactions: [], disbursements: [], inventory: [], documents: [], audit: [], receipts: [], receiptCounters: [], closings: [], inspections: [], plans: [], planItems: [] })
     expect(loadMasters().school.city).toBe('TestCity')
   })
   it('MASTERS_KEY adalah simbopp-ypm-masters-v1', () => {
