@@ -17,7 +17,12 @@ export interface AppData { budgets:BudgetItem[]; transactions:Transaction[]; dis
   // Fase 4a: RKAS berversi (lapisan di atas BudgetItem; ID item migrasi dipertahankan):
   plans:BudgetPlan[]; planItems:BudgetPlanItem[]
   // Fase 4b: catatan dokumen yang dibangkitkan (snapshot params saat generate):
-  artifacts:DocumentArtifact[] }
+  artifacts:DocumentArtifact[]
+  // Fase 5: temuan validasi R1–R15 (menandai, tidak memperbaiki):
+  anomalies:Anomaly[] }
+// ---- Mesin validasi (Fase 5 modul BPOPP) ----
+export type RuleCode = 'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'|'R12'|'R13'|'R14'|'R15'
+export type Anomaly = { id:string; ruleCode:RuleCode; severity:'info'|'warning'|'error'; entityRefs:{ type:string; id:string }[]; message:string; evidence:string; detectedAt:string; status:'open'|'reviewed'|'exempted'|'fixed'; resolutionNote?:string; detectedBy:'system'|string }
 // ---- Generator dokumen (Fase 4b modul BPOPP) ----
 export type DocumentArtifact = { id:string; docType:'rkas'|'kuitansi'|'bku'|'rpk'|'bapk'|'anomali'; format:'pdf'|'xlsx'|'docx'; audience:'internal'|'dinas'; paramsSnapshot:string; generatedAt:string; generatedBy:string }
 // ---- RKAS berversi (Fase 4a modul BPOPP) ----
