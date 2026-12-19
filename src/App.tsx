@@ -28,7 +28,8 @@ import { MasterDataPage } from './pages/MasterDataPage'
 import { loadMasters, saveMasters } from './lib/masters'
 import { migrateBudgetItems, planTotal, canTransition, snapshotSignatories } from './lib/rkas'
 import { buildRkasDoc } from './lib/docs/build-rkas'
-import { renderDocPdf, renderDocXlsx } from './lib/docs/render'
+import { buildKuitansiDoc, type KuitansiApprovers } from './lib/docs/build-kuitansi'
+import { renderDocPdf, renderDocXlsx, renderKuitansiDocx } from './lib/docs/render'
 import type { Audience } from './lib/docs/types'
 import { firebaseConfigured } from './lib/firebase'
 import { useAuth } from './context/AuthContext'
@@ -295,6 +296,37 @@ function App() {
       }
       mutate({ ...data, artifacts: [artifact, ...data.artifacts] }, 'CREATE', 'document_artifact',
         `RKAS ${plan.versionType} ${plan.year} · ${format} · ${audience}`)
+    } catch (e) {
+      alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e)))
+    }
+  }
+
+  /* ----- generator kuitansi (Fase 4b): PDF arsip + DOCX draft editable ----- */
+  const generateKuitansi = async (receipt: Receipt, format: 'pdf' | 'docx', audience: Audience) => {
+    try {
+      // Approvers: snapshot dokumen (signed/settled) → peta peran; draft → nama masters saat generate.
+      const approvers: KuitansiApprovers = { penyedia: receipt.payerName }
+      if (receipt.approverSnapshot?.length) {
+        for (const s of receipt.approverSnapshot) {
+          if (s.role === 'Kepala Sekolah') approvers.kepala = s.name
+          if (s.role === 'Bendahara BPOPP') approvers.bendahara = s.name
+        }
+      } else {
+        const snap = snapshotSignatories(masters.officials)
+        approvers.kepala = snap.find(s => s.role === 'Kepala Sekolah')?.name
+        approvers.bendahara = snap.find(s => s.role === 'Bendahara BPOPP')?.name
+      }
+      const body = buildKuitansiDoc(receipt, approvers, audience, masters.school)
+      const label = 'Kuitansi-' + receipt.number.replace(/\//g, '-')
+      if (format === 'pdf') await renderDocPdf(body, label)
+      else await renderKuitansiDocx(body, label)
+      const artifact = {
+        id: uid(), docType: 'kuitansi' as const, format, audience,
+        paramsSnapshot: `${receipt.number} · ${receipt.payerName || '—'} · ${idr(receipt.amount)}`,
+        generatedAt: new Date().toISOString(), generatedBy: user,
+      }
+      mutate({ ...data, artifacts: [artifact, ...data.artifacts] }, 'CREATE', 'document_artifact',
+        `Kuitansi ${receipt.number} · ${format} · ${audience}`)
     } catch (e) {
       alert('Gagal membuat dokumen: ' + (e instanceof Error ? e.message : String(e)))
     }
@@ -833,6 +865,7 @@ function App() {
           schoolCode={masters.school.receiptSchoolCode}
           onCreate={createReceipt} onSign={signReceipt}
           onSettle={settleReceipt} onDelete={deleteReceipt}
+          onGenerateKuitansi={generateKuitansi}
         />
       )
 

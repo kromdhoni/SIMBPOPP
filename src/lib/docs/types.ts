@@ -22,6 +22,7 @@ export type DocBody = {
   kop: string[][]              // baris kop (sel per baris; '' = sel kosong)
   title: string                // judul dokumen (kapital)
   subtitle?: string
+  fields?: { label: string; value: string }[]  // bagian label/nilai di atas tabel (form kuitansi)
   headers: string[]
   rows: (string | number)[][]  // sel angka = nilai mentah (XLSX tetap numerik); renderer memformat via amountCols
   amountCols?: number[]        // indeks kolom uang yang diformat idr() oleh renderer

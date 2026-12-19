@@ -50,6 +50,19 @@ export async function renderDocPdf(body: DocBody, fileName: string): Promise<voi
     y += 4 * Math.ceil(doc.splitTextToSize('Catatan: ' + body.note, pageW - 28).length) + 2
   }
 
+  // Fields label/nilai (form kuitansi) di atas tabel.
+  if (body.fields?.length) {
+    doc.setFontSize(9)
+    body.fields.forEach(f => {
+      doc.setFont('helvetica', 'bold')
+      doc.text(f.label, 14, y)
+      doc.setFont('helvetica', 'normal')
+      doc.text(doc.splitTextToSize(f.value, pageW - 70), 60, y)
+      y += 5
+    })
+    y += 2
+  }
+
   // Tabel utama (amountCols diformat idr).
   autoTable(doc, {
     startY: y,
@@ -103,6 +116,68 @@ export async function renderDocPdf(body: DocBody, fileName: string): Promise<voi
   doc.save(fileName + '.pdf')
 }
 
+/**
+ * DOCX kuitansi (draft editable — keputusan user #4). Package `docx` di-LAZY-load
+ * (hanya saat tombol DOCX diklik; bundle utama tidak membengkak).
+ */
+export async function renderKuitansiDocx(body: DocBody, fileName: string): Promise<void> {
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = await import('docx')
+  const border = { style: BorderStyle.SINGLE, size: 1, color: '000000' }
+  const cell = (text: string, opts: { bold?: boolean; width?: number } = {}) =>
+    new TableCell({
+      children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: 20 })] })],
+      width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+      borders: { top: border, bottom: border, left: border, right: border },
+    })
+  const centered = (text: string, bold = false, size = 24) =>
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text, bold, size })] })
+
+  const children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[] = []
+  body.kop.forEach((row, i) => children.push(centered(row.filter(Boolean).join(' — '), i === 0, i === 0 ? 26 : 20)))
+  children.push(centered(body.title, true, 28))
+  if (body.subtitle) children.push(centered(body.subtitle, false, 20))
+  children.push(new Paragraph({ children: [] }))
+
+  if (body.fields?.length) {
+    children.push(new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: body.fields.map(f => new TableRow({ children: [cell(f.label, { bold: true, width: 35 }), cell(f.value, { width: 65 })] })),
+    }))
+    children.push(new Paragraph({ children: [] }))
+  }
+
+  children.push(new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({ children: body.headers.map((h, i) => cell(h, { bold: true, width: i === 0 ? 40 : 20 })) }),
+      ...body.rows.map(r => new TableRow({
+        children: r.map((c, i) => cell(typeof c === 'number' && body.amountCols?.includes(i) ? idr(c) : String(c), { width: i === 0 ? 40 : 20 })),
+      })),
+    ],
+  }))
+  children.push(new Paragraph({ children: [] }))
+
+  if (body.sig.lead) children.push(new Paragraph({ children: [new TextRun({ text: body.sig.lead, size: 20 })] }))
+  children.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: body.sig.place + ', ' + body.sig.dateLabel, size: 20 })] }))
+  children.push(new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({ children: body.sig.columns.map(c => cell(c.role, { bold: true, width: Math.floor(100 / body.sig.columns.length) })) }),
+      new TableRow({ children: body.sig.columns.map(c => cell(c.name || '_________________________', { width: Math.floor(100 / body.sig.columns.length) })) }),
+      new TableRow({ children: body.sig.columns.map(c => cell(c.nip ? 'NIP. ' + c.nip : '', { width: Math.floor(100 / body.sig.columns.length) })) }),
+    ],
+  }))
+
+  const doc = new Document({ sections: [{ children }] })
+  const blob = await Packer.toBlob(doc)
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName + '.docx'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 /** XLSX dokumen: baris kop → judul → header → rows (amountCols idr) → footer → sig. */
 export async function renderDocXlsx(body: DocBody, fileName: string): Promise<void> {
   const XLSX = await import('xlsx')
@@ -111,6 +186,10 @@ export async function renderDocXlsx(body: DocBody, fileName: string): Promise<vo
   aoa.push([body.title])
   if (body.subtitle) aoa.push([body.subtitle])
   if (body.note) aoa.push(['Catatan: ' + body.note])
+  if (body.fields?.length) {
+    aoa.push([])
+    body.fields.forEach(f => aoa.push([f.label, f.value]))
+  }
   aoa.push([])
   aoa.push(body.headers)
   body.rows.forEach(r => aoa.push(r.map((c, i) => fmt(c, i, body))))

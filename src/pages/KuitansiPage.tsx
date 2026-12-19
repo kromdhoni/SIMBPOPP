@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Plus, FileSignature, PenLine, CheckCircle2, Trash2 } from 'lucide-react'
+import { Plus, FileSignature, PenLine, CheckCircle2, Trash2, Download } from 'lucide-react'
 import type { Receipt, Transaction, BudgetItem } from '../types'
 import { idr, today } from '../lib/format'
 import { draftReceipt, componentForTransaction } from '../lib/receipts'
+import type { Audience } from '../lib/docs/types'
 import { SearchBox, Field } from '../components/ui'
 
 /* Label & pill status kuitansi. */
@@ -21,6 +22,7 @@ export type KuitansiPageProps = {
   onSign: (id: string) => void
   onSettle: (id: string, settleDate: string) => void
   onDelete: (id: string, linkedTxIds: string[]) => void
+  onGenerateKuitansi: (receipt: Receipt, format: 'pdf' | 'docx', audience: Audience) => void
 }
 
 type Wizard = {
@@ -32,11 +34,12 @@ type Wizard = {
   payerTouched: boolean
 }
 
-export function KuitansiPage({ receipts, counters, tx, budgets, year, canEdit, schoolCode, onCreate, onSign, onSettle, onDelete }: KuitansiPageProps) {
+export function KuitansiPage({ receipts, counters, tx, budgets, year, canEdit, schoolCode, onCreate, onSign, onSettle, onDelete, onGenerateKuitansi }: KuitansiPageProps) {
   const [query, setQuery] = useState('')
   const [wizard, setWizard] = useState<Wizard | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [settleDate, setSettleDate] = useState<string>(today())
+  const [audience, setAudience] = useState<Audience>('internal')
 
   /* Transaksi posted tahun berjalan yang belum tertaut kuitansi. */
   const available = useMemo(
@@ -240,6 +243,18 @@ export function KuitansiPage({ receipts, counters, tx, budgets, year, canEdit, s
                 <button className="btn primary full" onClick={() => doSettle(detail)}><CheckCircle2 size={15} /> Tandai lunas</button>
               </>
             )}
+            {/* Dokumen (Fase 4b): PDF = arsip final; DOCX = draft editable. */}
+            <h4 style={{ margin: '12px 0 6px' }}>Unduh dokumen</h4>
+            <div className="grid-two">
+              <select value={audience} onChange={e => setAudience(e.target.value as Audience)} aria-label="Audience dokumen">
+                <option value="internal">Internal</option>
+                <option value="dinas">Dinas</option>
+              </select>
+              <div className="actions">
+                <button className="btn ghost" onClick={() => onGenerateKuitansi(detail, 'pdf', audience)}><Download size={15} /> PDF</button>
+                <button className="btn ghost" onClick={() => onGenerateKuitansi(detail, 'docx', audience)}><Download size={15} /> DOCX</button>
+              </div>
+            </div>
             <button className="btn ghost full" onClick={() => setDetailId(null)}>Tutup</button>
           </div>
         </div>
