@@ -44,6 +44,7 @@ const blank: AppData = {
   inspections: [],
   plans: [],
   planItems: [],
+  artifacts: [],
 }
 
 function App() {

@@ -15,7 +15,11 @@ export interface AppData { budgets:BudgetItem[]; transactions:Transaction[]; dis
   // Fase 3: penutupan kas (RPK) + pemeriksaan kas (BAPK) per bulan:
   closings:CashClosing[]; inspections:CashInspection[]
   // Fase 4a: RKAS berversi (lapisan di atas BudgetItem; ID item migrasi dipertahankan):
-  plans:BudgetPlan[]; planItems:BudgetPlanItem[] }
+  plans:BudgetPlan[]; planItems:BudgetPlanItem[]
+  // Fase 4b: catatan dokumen yang dibangkitkan (snapshot params saat generate):
+  artifacts:DocumentArtifact[] }
+// ---- Generator dokumen (Fase 4b modul BPOPP) ----
+export type DocumentArtifact = { id:string; docType:'rkas'|'kuitansi'|'bku'|'rpk'|'bapk'|'anomali'; format:'pdf'|'xlsx'|'docx'; audience:'internal'|'dinas'; paramsSnapshot:string; generatedAt:string; generatedBy:string }
 // ---- RKAS berversi (Fase 4a modul BPOPP) ----
 export type BudgetPlanSignatory = { role:string; name:string; nip?:string }
 export type BudgetPlan = { id:string; year:number; streamId:string; format:'official'|'tw'; versionType:'awal'|'perubahan'; supersedesId?:string

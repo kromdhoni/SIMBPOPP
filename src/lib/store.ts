@@ -1,7 +1,7 @@
 import type {AppData,AuditItem,Role} from '../types'
 import {uid} from './format'
 const KEY='simbopp-ypm-data-v1'
-const demo:AppData={openingBalance:0,budgets:[],transactions:[],disbursements:[],inventory:[],documents:[],audit:[],receipts:[],receiptCounters:[],closings:[],inspections:[],plans:[],planItems:[]}
+const demo:AppData={openingBalance:0,budgets:[],transactions:[],disbursements:[],inventory:[],documents:[],audit:[],receipts:[],receiptCounters:[],closings:[],inspections:[],plans:[],planItems:[],artifacts:[]}
 export function loadData():AppData { try { const raw=localStorage.getItem(KEY); return raw?{...demo,...JSON.parse(raw)}:demo } catch { return demo } }
 export function saveData(data:AppData){ localStorage.setItem(KEY,JSON.stringify(data)) }
 export function log(data:AppData,actor:string,role:Role,action:string,entity:string,detail:string):AppData {
