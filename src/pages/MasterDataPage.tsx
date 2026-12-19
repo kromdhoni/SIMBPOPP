@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
-import type { Masters, OfficialRole, Decree, ExpenseCode, ActivityCategory, Account, FundingStream, Reconciliation } from '../types'
+import type { Masters, OfficialRole, VerificationStatus, Official, Decree, ExpenseCode, ActivityCategory, Account, FundingStream, Reconciliation } from '../types'
 import { idr, uid, rupiahInput } from '../lib/format'
 import { Field } from '../components/ui'
 
@@ -74,6 +74,10 @@ const SPECS: Record<Exclude<SectionKey, 'school'>, FieldSpec[]> = {
 
 type Editing = { section: SectionKey; id?: string; values: Record<string, string>; title: string }
 
+/* Editor posisi berulang — form pejabat terpisah dari modal spesifikasi generik. */
+type PosRow = { role: OfficialRole; validFrom: string; validTo: string; verification: VerificationStatus }
+type PosEditing = { id?: string; canonical: string; variants: string; nip: string; note: string; positions: PosRow[] }
+
 export type MasterDataPageProps = {
   masters: Masters
   canEdit: boolean
@@ -83,15 +87,62 @@ export type MasterDataPageProps = {
 export function MasterDataPage({ masters, canEdit, onMutate }: MasterDataPageProps) {
   const { school, officials, decrees, expenseCodes, categories, units, months, accounts, streams, reconciliations } = masters
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [posEdit, setPosEdit] = useState<PosEditing | null>(null)
   const streamName = (id: string) => streams.find(s => s.id === id)?.name || id
 
   /* Escape menutup modal editor — sama seperti EntityModal. */
   useEffect(() => {
-    if (!editing) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setEditing(null) }
+    if (!editing && !posEdit) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setEditing(null); setPosEdit(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [editing])
+  }, [editing, posEdit])
+
+  /* ---- Editor pejabat (Task 4): posisi berulang + varian nama ---- */
+  const openPosEdit = (id?: string) => {
+    const o = id ? officials.find(x => x.id === id) : undefined
+    setPosEdit(o
+      ? {
+          id: o.id, canonical: o.names.canonical, variants: o.names.variants.join(', '),
+          nip: o.nip || '', note: o.note || '',
+          positions: o.positions.map(p => ({ role: p.role, validFrom: p.validFrom || '', validTo: p.validTo || '', verification: p.verification })),
+        }
+      : { canonical: '', variants: '', nip: '', note: '', positions: [{ role: 'bendahara_bopp', validFrom: '', validTo: '', verification: 'menunggu_sk' }] })
+  }
+
+  const savePosEdit = () => {
+    if (!posEdit) return
+    const canonical = posEdit.canonical.trim()
+    if (!canonical) return alert('Nama kanonik wajib diisi.')
+    if (!posEdit.positions.length) return alert('Minimal satu jabatan.')
+    const variants = posEdit.variants.split(',').map(s => s.trim()).filter(Boolean)
+    const positions = posEdit.positions
+      .filter(p => p.role)
+      .map(p => ({
+        role: p.role,
+        validFrom: p.validFrom || undefined,
+        validTo: p.validTo || undefined,
+        verification: p.verification,
+      }))
+    const item: Official = {
+      id: posEdit.id || uid(),
+      names: { canonical, variants },
+      positions,
+      nip: posEdit.nip.trim() || undefined,
+      note: posEdit.note.trim() || undefined,
+    }
+    const next: Masters = {
+      ...masters,
+      officials: posEdit.id ? masters.officials.map(o => o.id === posEdit.id ? item : o) : [...masters.officials, item],
+    }
+    onMutate(next, posEdit.id ? 'UPDATE' : 'CREATE', 'official', canonical + (posEdit.id ? ' diperbarui' : ' ditambahkan'))
+    setPosEdit(null)
+  }
+
+  const removeOfficial = (id: string, name: string) => {
+    if (!confirm('Hapus pejabat ' + name + '? Tindakan ini tercatat di Audit Trail.')) return
+    onMutate({ ...masters, officials: masters.officials.filter(o => o.id !== id) }, 'DELETE', 'official', name + ' dihapus')
+  }
 
   const specsFor = (section: SectionKey): FieldSpec[] => {
     const base = section === 'school' ? SCHOOL_SPECS : SPECS[section]
@@ -232,12 +283,17 @@ export function MasterDataPage({ masters, canEdit, onMutate }: MasterDataPagePro
 
       <section className="panel animate-in">
         <div className="panel-head">
-          <div><h3>Pejabat & Penand tangan</h3><p>Nama kanonik + varian ejaan; jabatan memiliki periode dan status verifikasi SK. Dokumen terbit memakai snapshot saat pembuatan. (Editor pejabat menyusul di task berikut.)</p></div>
+          <div><h3>Pejabat & Penand tangan</h3><p>Nama kanonik + varian ejaan; jabatan memiliki periode dan status verifikasi SK. Dokumen terbit memakai snapshot saat pembuatan.</p></div>
+          {canEdit && (
+            <div className="actions">
+              <button className="btn primary" onClick={() => openPosEdit()}><Plus size={16} /> Tambah pejabat</button>
+            </div>
+          )}
         </div>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Nama</th><th>Varian ejaan</th><th>Jabatan &amp; periode</th><th>NIP</th><th>Catatan</th></tr>
+              <tr><th>Nama</th><th>Varian ejaan</th><th>Jabatan &amp; periode</th><th>NIP</th><th>Catatan</th>{canEdit && aksiTh}</tr>
             </thead>
             <tbody>
               {officials.map(o => (
@@ -255,6 +311,13 @@ export function MasterDataPage({ masters, canEdit, onMutate }: MasterDataPagePro
                   </td>
                   <td>{o.nip || '—'}</td>
                   <td><small>{o.note || '—'}</small></td>
+                  {canEdit && (
+                    <td style={{ textAlign: 'center' }}>
+                      <button className="icon-btn" title="Edit" onClick={() => openPosEdit(o.id)}><Pencil size={14} /></button>
+                      <button className="icon-btn" title="Hapus" style={{ color: '#A33A2B' }}
+                        onClick={() => removeOfficial(o.id, o.names.canonical)}><Trash2 size={14} /></button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -470,6 +533,58 @@ export function MasterDataPage({ masters, canEdit, onMutate }: MasterDataPagePro
             ))}
             <button className="btn primary full" onClick={saveEditing}>Simpan</button>
             <button className="btn ghost full" onClick={() => setEditing(null)}>Batal</button>
+          </div>
+        </div>
+      )}
+
+      {posEdit && (
+        <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setPosEdit(null) }}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={posEdit.id ? 'Edit pejabat' : 'Tambah pejabat'}>
+            <div className="modal-head">
+              <h2>{posEdit.id ? 'Edit pejabat' : 'Tambah pejabat'}</h2>
+              <button className="icon-btn" aria-label="Tutup" onClick={() => setPosEdit(null)}>×</button>
+            </div>
+            <Field label="Nama kanonik" value={posEdit.canonical}
+              onChange={val => setPosEdit(pe => pe && ({ ...pe, canonical: val }))} />
+            <Field label="Varian ejaan (pisahkan dengan koma)" value={posEdit.variants}
+              onChange={val => setPosEdit(pe => pe && ({ ...pe, variants: val }))} />
+            <div className="field">
+              <label>Jabatan &amp; periode</label>
+              {posEdit.positions.map((p, i) => (
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8, padding: 8, border: '1px solid var(--rule)', borderRadius: 8 }}>
+                  <select value={p.role}
+                    onChange={e => setPosEdit(pe => pe && ({ ...pe, positions: pe.positions.map((row, j) => j === i ? { ...row, role: e.target.value as OfficialRole } : row) }))}>
+                    {(Object.keys(ROLE_LABEL) as OfficialRole[]).map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                  </select>
+                  <select value={p.verification}
+                    onChange={e => setPosEdit(pe => pe && ({ ...pe, positions: pe.positions.map((row, j) => j === i ? { ...row, verification: e.target.value as VerificationStatus } : row) }))}>
+                    {(Object.keys(VERIF_LABEL) as VerificationStatus[]).map(v => <option key={v} value={v}>{VERIF_LABEL[v]}</option>)}
+                  </select>
+                  <input type="date" aria-label="Berlaku dari" value={p.validFrom}
+                    onChange={e => setPosEdit(pe => pe && ({ ...pe, positions: pe.positions.map((row, j) => j === i ? { ...row, validFrom: e.target.value } : row) }))} />
+                  <input type="date" aria-label="Berlaku sampai" value={p.validTo}
+                    onChange={e => setPosEdit(pe => pe && ({ ...pe, positions: pe.positions.map((row, j) => j === i ? { ...row, validTo: e.target.value } : row) }))} />
+                  {posEdit.positions.length > 1 && (
+                    <button type="button" className="btn ghost" style={{ gridColumn: '1 / -1', color: '#A33A2B' }}
+                      onClick={() => setPosEdit(pe => pe && ({ ...pe, positions: pe.positions.filter((_, j) => j !== i) }))}>
+                      Hapus baris
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button type="button" className="btn ghost" onClick={() => setPosEdit(pe => pe && ({ ...pe, positions: [...pe.positions, { role: 'operator', validFrom: '', validTo: '', verification: 'menunggu_sk' }] }))}>
+                <Plus size={14} /> Tambah posisi
+              </button>
+            </div>
+            <Field label="NIP (opsional)" value={posEdit.nip}
+              onChange={val => setPosEdit(pe => pe && ({ ...pe, nip: val }))} />
+            <div className="field">
+              <label>Catatan (opsional)</label>
+              <textarea rows={2} value={posEdit.note}
+                onChange={e => setPosEdit(pe => pe && ({ ...pe, note: e.target.value }))} />
+            </div>
+            <button className="btn primary full" onClick={savePosEdit}>Simpan</button>
+            <button className="btn ghost full" onClick={() => setPosEdit(null)}>Batal</button>
           </div>
         </div>
       )}

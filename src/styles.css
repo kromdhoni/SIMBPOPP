@@ -857,7 +857,7 @@ tr.stage-berubah { background: #FBF6F2; }
   margin-bottom: 7px;
   font-weight: 600;
 }
-.settings-grid input, .settings-grid select, .field input, .modal select, .modal input[type="file"] {
+.settings-grid input, .settings-grid select, .field input, .modal select, .modal textarea, .modal input[type="file"] {
   width: 100%;
   border: 1px solid var(--rule);
   border-radius: var(--r-kontrol);
@@ -866,7 +866,7 @@ tr.stage-berubah { background: #FBF6F2; }
   color: var(--ink);
   min-height: 42px;
 }
-.settings-grid input:focus, .settings-grid select:focus, .field input:focus, .modal select:focus {
+.settings-grid input:focus, .settings-grid select:focus, .field input:focus, .modal select:focus, .modal textarea:focus {
   outline: none;
   border-color: var(--burgundy-soft);
   box-shadow: var(--ring);
