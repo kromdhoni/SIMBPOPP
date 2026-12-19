@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Plus, Menu, Building2, CheckCircle2, X } from 'lucide-react'
-import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters } from './types'
+import type { AppData, Transaction, BudgetItem, Disbursement, InventoryItem, DocumentItem, Page, EditKind, Masters, Receipt, ReceiptApprover } from './types'
 import { loadData, saveData, log } from './lib/store'
 import { idr, today, uid, balance, rupiahInput } from './lib/format'
 import { loadSettings, saveSettings, type AppSettings } from './lib/settings'
@@ -14,6 +14,7 @@ import { EntityModal } from './components/EntityModal'
 import { DashboardPage } from './pages/DashboardPage'
 import { RkasPage } from './pages/RkasPage'
 import { TransaksiPage } from './pages/TransaksiPage'
+import { KuitansiPage } from './pages/KuitansiPage'
 import { BkuPage } from './pages/BkuPage'
 import { PencairanPage } from './pages/PencairanPage'
 import { InventarisPage } from './pages/InventarisPage'
@@ -158,6 +159,61 @@ function App() {
   const mutateMasters = (next: Masters, action: string, entity: string, detail: string) => {
     setMasters(next)
     setData(d => log(d, user, role, action, entity, detail))
+  }
+
+  /* ----- kuitansi (Fase 2): draft → signed → settled; counter SEQ tidak turun ----- */
+  const approverSnapshotNow = (): ReceiptApprover[] => {
+    const snap: ReceiptApprover[] = []
+    const roleLabel: Record<string, string> = { kepala_sekolah: 'Kepala Sekolah', bendahara_bopp: 'Bendahara BPOPP' }
+    for (const roleName of ['kepala_sekolah', 'bendahara_bopp']) {
+      const candidates = masters.officials.flatMap(o => o.positions.filter(p => p.role === roleName).map(p => ({ o, p })))
+      const pickd = candidates.find(c => c.p.verification === 'terverifikasi') || candidates.find(c => c.p.verification === 'menunggu_sk')
+      if (pickd) snap.push({ role: roleLabel[roleName], name: pickd.o.names.canonical })
+    }
+    return snap
+  }
+
+  const createReceipt = (receipt: Receipt, linkedTxIds: string[]) => {
+    // categoryId: cocokan teks kategori tx pertama dengan kode kanonik master kategori.
+    const firstTx = data.transactions.find(t => t.id === linkedTxIds[0])
+    const cat = firstTx ? masters.categories.find(c => (firstTx.category || '').includes(c.canonicalCode)) : undefined
+    const withCat: Receipt = cat ? { ...receipt, categoryId: cat.id } : receipt
+    const y = withCat.numberSegments.year
+    const counters = data.receiptCounters.some(c => c.year === y)
+      ? data.receiptCounters.map(c => c.year === y ? { ...c, lastSeq: Math.max(c.lastSeq, withCat.numberSegments.seq) } : c)
+      : [...data.receiptCounters, { year: y, lastSeq: withCat.numberSegments.seq }]
+    const next: AppData = {
+      ...data,
+      receipts: [withCat, ...data.receipts],
+      receiptCounters: counters,
+      transactions: data.transactions.map(t => linkedTxIds.includes(t.id) ? { ...t, receiptId: withCat.id } : t),
+    }
+    mutate(next, 'CREATE', 'receipt', `Kuitansi ${withCat.number} · ${withCat.payerName || '—'} · ${idr(withCat.amount)}`)
+  }
+
+  const signReceipt = (id: string) => {
+    const r = data.receipts.find(x => x.id === id)
+    if (!r) return
+    const next: AppData = { ...data, receipts: data.receipts.map(x => x.id === id ? { ...x, status: 'signed', approverSnapshot: approverSnapshotNow() } : x) }
+    mutate(next, 'UPDATE', 'receipt', `Kuitansi ${r.number} ditandatangani`)
+  }
+
+  const settleReceipt = (id: string, settleDate: string) => {
+    const r = data.receipts.find(x => x.id === id)
+    if (!r) return
+    const next: AppData = { ...data, receipts: data.receipts.map(x => x.id === id ? { ...x, status: 'settled', settleDate } : x) }
+    mutate(next, 'UPDATE', 'receipt', `Kuitansi ${r.number} lunas (${settleDate})`)
+  }
+
+  const deleteReceipt = (id: string, linkedTxIds: string[]) => {
+    const r = data.receipts.find(x => x.id === id)
+    if (!r) return
+    const next: AppData = {
+      ...data,
+      receipts: data.receipts.filter(x => x.id !== id),
+      transactions: data.transactions.map(t => linkedTxIds.includes(t.id) ? { ...t, receiptId: undefined } : t),
+    }
+    mutate(next, 'DELETE', 'receipt', `Kuitansi ${r.number} dihapus (nomor tidak dipakai ulang)`)
   }
 
   const selectedDocIds = useMemo(() => {
@@ -635,6 +691,16 @@ function App() {
           onAdd={() => { setForm({ type: 'expense' }); setEditKind(null); setEditId(null); setShow(true) }}
           onTransfer={() => setTransfer({ date: today(), amount: '', direction: 'bank_to_cash', streamId: 'main', description: '' })}
           receiptNumberFor={t => (t.receiptId ? data.receipts.find(r => r.id === t.receiptId)?.number || '' : '')}
+        />
+      )
+
+      case 'Kuitansi': return (
+        <KuitansiPage
+          receipts={data.receipts} counters={data.receiptCounters}
+          tx={tx} budgets={budgetsThisYear} year={year} canEdit={canEdit}
+          schoolCode={masters.school.receiptSchoolCode}
+          onCreate={createReceipt} onSign={signReceipt}
+          onSettle={settleReceipt} onDelete={deleteReceipt}
         />
       )
 
